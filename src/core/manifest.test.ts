@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { expect, it } from 'vitest';
 import { parseManifest } from './manifest';
 
-// Feature: react-migration, Property 10: parseManifest chỉ trả chuỗi
+// Feature: react-migration, Property 10
 it('Property 10: parseManifest chỉ trả chuỗi', () => {
   const json = fc.oneof(fc.jsonValue(), fc.array(fc.oneof(fc.string(), fc.jsonValue())));
   fc.assert(

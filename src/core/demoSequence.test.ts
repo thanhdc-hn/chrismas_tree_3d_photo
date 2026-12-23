@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DEMO_SEQUENCE, INITIAL_DEMO_STATE, advanceDemo, type DemoState } from './demoSequence';
 
 describe('advanceDemo', () => {
-  // Feature: react-migration, Property 9: Chuỗi demo khớp mô hình tham chiếu
+  // Feature: react-migration, Property 9
   it('Property 9: Chuỗi demo khớp mô hình tham chiếu', () => {
     const order = ['TREE', 'SCATTER', 'FOCUS'];
     const holds = [6, 5, 4];

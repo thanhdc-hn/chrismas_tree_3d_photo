@@ -1,4 +1,3 @@
-/** Xuất khung hình hiện tại thành ảnh PNG có tiêu đề, không dính nút bấm như khi chụp màn hình. */
 import type { WebGLRenderer } from 'three';
 import type { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { createCanvas2D } from './utils';
@@ -6,11 +5,10 @@ import { createCanvas2D } from './utils';
 const TITLE = 'Merry Christmas';
 const WATERMARK = 'github.com/Timo8848/gesture-Christmas_tree-3d_with_photo';
 
-/** Trả về true nếu đã kích hoạt được việc lưu ảnh. */
 export async function saveImage(composer: EffectComposer, renderer: WebGLRenderer): Promise<boolean> {
   const source = renderer.domElement;
 
-  // WebGL xóa bộ đệm sau khi hiển thị, nên phải vẽ lại rồi đọc điểm ảnh ngay trong cùng một task.
+  // The WebGL buffer is cleared after display, so render and read in the same task
   composer.render();
   const { canvas, ctx } = createCanvas2D(source.width, source.height);
   ctx.drawImage(source, 0, 0);
@@ -22,13 +20,12 @@ export async function saveImage(composer: EffectComposer, renderer: WebGLRendere
   const url = URL.createObjectURL(blob);
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
 
-  // Không dò bằng `'download' in link` được: iOS Safari có thuộc tính đó nhưng bỏ qua nó.
-  // Trên iOS thì mở tab mới để người dùng nhấn giữ và lưu.
+  // iOS Safari ignores the download attribute, so open a tab to save from
   const saved = isIOS()
-    ? window.open(url, '_blank') !== null // null khi trình duyệt chặn popup
+    ? window.open(url, '_blank') !== null // null when the popup is blocked
     : clickDownload(url, `christmas-tree-${stamp}.png`);
 
-  // Cho trình duyệt thời gian đọc xong blob
+  // Give the browser time to read the blob
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   return saved;
 }
@@ -42,7 +39,7 @@ function clickDownload(url: string, filename: string): true {
 }
 
 function isIOS(): boolean {
-  // Từ iPadOS 13, userAgent giả làm máy Mac nên phải xét thêm số điểm chạm.
+  // iPadOS 13+ reports itself as a Mac
   const ua = navigator.userAgent;
   return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }

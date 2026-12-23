@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { expect, it } from 'vitest';
 import { clampDelta } from './time';
 
-// Feature: react-migration, Property 1: Delta time luôn bị chặn trên
+// Feature: react-migration, Property 1
 it('Property 1: Delta time luôn bị chặn trên', () => {
   fc.assert(
     fc.property(

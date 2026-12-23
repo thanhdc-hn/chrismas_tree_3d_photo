@@ -34,7 +34,7 @@ function fakeTexture(width = 4, height = 3) {
 
 const imageFile = (name = 'a.png') => new File([], name, { type: 'image/png' });
 
-/** Các lượt nạp đang chờ; test tự quyết định khi nào và theo thứ tự nào chúng hoàn tất. */
+// Pending loads, settled by each test in any order
 let pending: { url: string; succeed: (texture: THREE.Texture) => void; fail: () => void }[];
 
 beforeEach(() => {
@@ -56,12 +56,11 @@ afterEach(() => {
 });
 
 describe('PhotoManager', () => {
-  // Feature: react-migration, Property 11: Số ảnh không bao giờ vượt maxCount
+  // Feature: react-migration, Property 11
   it('Property 11: Số ảnh không bao giờ vượt maxCount', () => {
     const action = fc.oneof(
       fc.record({ kind: fc.constant('texture' as const) }),
       fc.record({ kind: fc.constant('files' as const), size: fc.nat({ max: 15 }) }),
-      // Hoàn tất một lượt nạp bất kỳ, để các lô chồng lên nhau và về không theo thứ tự.
       fc.record({ kind: fc.constant('settle' as const), pick: fc.nat(), ok: fc.boolean() }),
     );
 
@@ -131,7 +130,7 @@ describe('PhotoManager', () => {
     };
 
     beforeEach(() => {
-      // jsdom không vẽ được canvas; ảnh giữ chỗ chỉ cần các lệnh vẽ không ném lỗi.
+      // jsdom cannot draw to a canvas
       const context2d = new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true });
       vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context2d as never);
     });

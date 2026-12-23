@@ -20,7 +20,7 @@ function press(key: string, extra: Partial<KeyEventLike> = {}): KeyEventLike {
 }
 
 describe('reduceKey', () => {
-  // Feature: react-migration, Property 4: Phím T và S đặt Mode và xóa focusTarget
+  // Feature: react-migration, Property 4
   it('Property 4: Phím T và S đặt Mode và xóa focusTarget', () => {
     fc.assert(
       fc.property(state, fc.constantFrom('t', 'T', 's', 'S'), (s, key) => {
@@ -34,7 +34,7 @@ describe('reduceKey', () => {
     );
   });
 
-  // Feature: react-migration, Property 5: Phím H và D là phép đảo (toggle)
+  // Feature: react-migration, Property 5
   it('Property 5: Phím H và D là phép đảo (toggle)', () => {
     fc.assert(
       fc.property(state, fc.constantFrom('h', 'H', 'd', 'D'), (s, key) => {
@@ -47,7 +47,7 @@ describe('reduceKey', () => {
     );
   });
 
-  // Feature: react-migration, Property 6: Phím bị bỏ qua không làm đổi trạng thái
+  // Feature: react-migration, Property 6
   it('Property 6: Phím bị bỏ qua không làm đổi trạng thái', () => {
     const blocked = fc
       .record({

@@ -1,4 +1,3 @@
-/** Ảnh trên cây: nạp, đóng khung vàng kiểu polaroid và xếp theo đường xoắn ốc. */
 import * as THREE from 'three';
 import { parseManifest } from '../core/manifest';
 import { computePhotoPositions } from '../core/photoLayout';
@@ -7,13 +6,11 @@ import type { SceneContext } from './context';
 import { Particle } from './particle';
 import { createPlaceholderTexture } from './utils';
 
-/** Cạnh dài của ảnh; cạnh còn lại theo tỉ lệ ảnh gốc để không bị méo. */
 const PHOTO_SIZE = 1.2;
 
 export class PhotoManager {
   private readonly group = new THREE.Group();
   private readonly loader = new THREE.TextureLoader();
-  // Khung dùng chung cho mọi ảnh, mỗi ảnh chỉ tạo thêm một mặt phẳng.
   private readonly frameGeometry = new THREE.BoxGeometry(1.4, 1.4, 0.05);
   private readonly frameMaterial: THREE.MeshStandardMaterial;
   private readonly photos: {
@@ -37,13 +34,11 @@ export class PhotoManager {
     return this.photos.length;
   }
 
-  /** Một ảnh ngẫu nhiên làm mục tiêu cho Mode FOCUS. */
   pickRandom(): THREE.Object3D | null {
     if (!this.photos.length) return null;
     return this.photos[Math.floor(Math.random() * this.photos.length)].particle.mesh;
   }
 
-  /** Nạp ảnh trong manifest, không có manifest thì nạp ảnh mẫu, hỏng hết thì dùng ảnh giữ chỗ. */
   async loadInitialPhotos(): Promise<void> {
     const { preload, photos } = this.ctx.config;
     const base = import.meta.env.BASE_URL;
@@ -59,7 +54,6 @@ export class PhotoManager {
     for (let i = 0; i < photos.placeholderCount; i++) this.addTexture(createPlaceholderTexture(i));
   }
 
-  /** Thêm các tệp ảnh người dùng chọn; phần vượt `maxCount` bị bỏ qua. */
   addFiles(files: readonly File[]): void {
     const { maxCount } = this.ctx.config.photos;
     const room = maxCount - this.count();
@@ -70,13 +64,13 @@ export class PhotoManager {
     }
 
     for (const file of accepted) {
-      // Object URL thay vì base64, để không giữ thêm một bản ảnh dạng chuỗi trong bộ nhớ.
+      // Object URLs avoid keeping a base64 copy in memory
       const url = URL.createObjectURL(file);
       void this.load(url, file.name).finally(() => URL.revokeObjectURL(url));
     }
   }
 
-  /** Trả về false và dispose texture nếu cây đã đầy hoặc scene đã bị hủy. */
+  /** Returns false and disposes the texture when full or already disposed. */
   addTexture(texture: THREE.Texture): boolean {
     if (this.disposed || this.count() >= this.ctx.config.photos.maxCount) {
       texture.dispose();
@@ -127,7 +121,7 @@ export class PhotoManager {
     this.group.removeFromParent();
   }
 
-  /** Luôn resolve, kể cả khi lỗi, để nơi gọi chờ được "đã thử hết". */
+  /** Always resolves, even on failure. */
   private load(url: string, label: string): Promise<void> {
     return new Promise((resolve) => {
       this.loader.load(
@@ -146,7 +140,7 @@ export class PhotoManager {
     });
   }
 
-  /** Gộp các lần thêm ảnh liên tiếp thành một lần xếp lại, tránh O(n²). */
+  /** Batches layout so adding many photos is not O(n²). */
   private queueLayout(): void {
     if (this.layoutQueued) return;
     this.layoutQueued = true;
@@ -162,7 +156,7 @@ export class PhotoManager {
   }
 }
 
-/** Thiếu manifest là chuyện bình thường, nên mọi lỗi đều im lặng và trả về danh sách rỗng. */
+/** A missing manifest is normal, so errors stay silent. */
 async function readManifest(url: string): Promise<string[]> {
   try {
     const response = await fetch(url, { cache: 'no-cache' });

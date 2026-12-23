@@ -1,8 +1,3 @@
-/**
- * Thân cây: đồ trang trí, ngôi sao trên đỉnh và bụi vàng.
- *
- * Đồ trang trí và bụi dùng InstancedMesh nên hàng nghìn hạt chỉ tốn vài draw call.
- */
 import * as THREE from 'three';
 import type { ParticleType } from '../types';
 import type { SceneContext } from './context';
@@ -18,7 +13,6 @@ interface OrnamentKind {
   weight: number;
 }
 
-/** Dựng thân cây và trả về ngôi sao để gọi `updateStar` mỗi khung hình. */
 export function createTree(ctx: SceneContext): Star {
   const { colors, particles } = ctx.config;
 
@@ -57,7 +51,7 @@ export function createTree(ctx: SceneContext): Star {
   });
   const caneStripes = new THREE.MeshStandardMaterial({ map: createCaneTexture(), roughness: 0.4 });
 
-  // Tổng trọng số bằng 1
+  // Weights add up to 1
   const kinds: OrnamentKind[] = [
     { type: 'BOX', geometry: box, material: green, weight: 0.4 },
     { type: 'GOLD_BOX', geometry: box, material: gold, weight: 0.3 },
@@ -66,7 +60,7 @@ export function createTree(ctx: SceneContext): Star {
     { type: 'CANE', geometry: cane, material: caneStripes, weight: 0.03 },
   ];
 
-  // InstancedMesh cần biết trước sức chứa, nên chia số lượng cho từng loại trước.
+  // InstancedMesh needs its capacity up front
   const counts = rollKinds(kinds, particles.count);
 
   kinds.forEach(({ type, geometry, material }, k) => {
@@ -106,7 +100,7 @@ function addInstancedMesh(
 ): THREE.InstancedMesh {
   const mesh = new THREE.InstancedMesh(geometry, material, count);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  // Khi tản ra, hạt vượt xa hình cầu bao ban đầu; tính lại mỗi khung hình không đáng.
+  // Scattered particles leave the original bounding sphere
   mesh.frustumCulled = false;
   ctx.mainGroup.add(mesh);
   ctx.instancedMeshes.push(mesh);
@@ -151,13 +145,12 @@ function createStar(treeHeight: number): Star {
   return star;
 }
 
-/** Ngôi sao dẹt nên phải luôn quay về camera, nếu không sẽ thành một vạch khi cây xoay ngang. */
 export function updateStar(star: Star, ctx: SceneContext): void {
+  // The star is flat, so keep it facing the camera
   star.lookAt(ctx.camera.position);
   star.material.emissiveIntensity = 1.0 + 0.35 * Math.sin(ctx.clock.elapsedTime * 1.6);
 }
 
-/** Bụi vàng, chỉ hiện khi các hạt tản ra. */
 export function createDust(ctx: SceneContext): void {
   const count = ctx.config.particles.dustCount;
   if (!count) return;

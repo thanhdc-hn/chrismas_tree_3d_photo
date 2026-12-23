@@ -1,4 +1,3 @@
-/** Dựng sân khấu: renderer, camera, đèn, environment map, OrbitControls và Bloom. */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -13,7 +12,7 @@ export interface Stage {
   mainGroup: THREE.Group;
   renderer: THREE.WebGLRenderer;
   composer: EffectComposer;
-  /** `composer.dispose()` không dispose các pass, nên phải giữ lại để tự giải phóng. */
+  /** Kept because composer.dispose() does not dispose passes. */
   bloomPass: UnrealBloomPass;
   controls: OrbitControls;
   environment: THREE.WebGLRenderTarget;
@@ -51,8 +50,7 @@ export function createStage(container: HTMLElement, config: ResolvedConfig, appS
 
   const controls = createControls(camera, renderer.domElement, config, appState);
 
-  // Bloom giữ ở mọi mức chất lượng vì là sắc thái chính của cảnh; mức thấp tiết kiệm bằng
-  // pixelRatio và số hạt.
+  // Bloom stays on at every tier; lower tiers cut pixelRatio and particles instead
   const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.5, 0.4, 0.65);
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
@@ -92,7 +90,6 @@ function addLights(scene: THREE.Scene, mainGroup: THREE.Group): void {
   spotGold.penumbra = 0.5;
   scene.add(spotGold);
 
-  // Đèn nền xanh tạo cảm giác ánh trăng
   const spotBlue = new THREE.SpotLight(0x6688ff, 800);
   spotBlue.position.set(-30, 20, -30);
   scene.add(spotBlue);
@@ -116,7 +113,7 @@ function createControls(
   controls.maxDistance = config.camera.maxDistance;
   controls.target.set(0, 2, 0);
 
-  // Tạm dừng tự xoay khi kéo, để hai chuyển động không chồng lên nhau gây chóng mặt.
+  // Pause auto-spin while dragging
   controls.addEventListener('start', () => {
     appState.userControllingCamera = true;
   });

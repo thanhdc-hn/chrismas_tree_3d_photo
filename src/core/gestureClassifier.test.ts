@@ -7,7 +7,7 @@ interface HandSpec {
   wrist: Point;
   handSize: number;
   palmAngle: number;
-  /** Tỉ lệ khoảng cách đầu ngón trỏ, giữa, áp út, út tới cổ tay so với handSize. */
+  // Fingertip-to-wrist distances, relative to handSize
   tips: readonly number[];
   tipAngles: readonly number[];
   pinch: number;
@@ -18,7 +18,6 @@ function polar(origin: Point, r: number, angle: number): Point {
   return { x: origin.x + r * Math.cos(angle), y: origin.y + r * Math.sin(angle) };
 }
 
-/** Dựng bàn tay từ các tỉ lệ mong muốn, nhờ đó kết quả kỳ vọng không cần tính lại từ tọa độ. */
 function buildHand(spec: HandSpec): Point[] {
   const lm: Point[] = Array.from({ length: 21 }, () => ({ x: 0, y: 0 }));
   lm[0] = spec.wrist;
@@ -58,12 +57,12 @@ const EPS = 1e-6;
 const apart = (a: number, b: number) => Math.abs(a - b) > EPS;
 
 describe('classifyHand', () => {
-  // Feature: react-migration, Property 7: Phân loại cử chỉ khớp quy tắc ưu tiên
+  // Feature: react-migration, Property 7
   it('Property 7: Phân loại cử chỉ khớp quy tắc ưu tiên', () => {
     fc.assert(
       fc.property(hand, thresholds, (spec, t) => {
         const extension = (spec.tips[0] + spec.tips[1] + spec.tips[2] + spec.tips[3]) / 4;
-        // Sát ngưỡng thì sai số dấu phẩy động khi dựng tọa độ có thể lật kết quả.
+        // Rounding can flip the result right at a threshold
         fc.pre(
           apart(spec.handSize, t.minHandSize) &&
             apart(extension, t.fistExtensionRatio) &&
@@ -95,7 +94,7 @@ describe('classifyHand', () => {
     );
   });
 
-  // Feature: react-migration, Property 8: Ánh xạ vị trí bàn tay
+  // Feature: react-migration, Property 8
   it('Property 8: Ánh xạ vị trí bàn tay', () => {
     const t = CONFIG.gestures;
     const landmarks = fc
@@ -125,7 +124,6 @@ describe('classifyHand', () => {
     );
   });
 
-  // Với ngưỡng thật trong CONFIG: fist 1.5, open 1.7, pinch 0.35, minHandSize 0.02
   it.each([
     ['nắm tay', 1.2, 0.8, 'FIST'],
     ['nắm tay với ngón cái sát ngón trỏ vẫn là nắm tay', 1.2, 0.1, 'FIST'],

@@ -1,4 +1,3 @@
-/** Sở hữu toàn bộ phần Three.js: dựng scene, chạy vòng lặp render ngoài React và dọn dẹp. */
 import * as THREE from 'three';
 import { DEMO_SEQUENCE, INITIAL_DEMO_STATE, advanceDemo, type DemoState } from '../core/demoSequence';
 import { resolveTier, type DeviceEnv } from '../core/quality';
@@ -16,7 +15,7 @@ export interface SceneDeps {
   appState: AppState;
   config: Config;
   demo: { active: boolean };
-  /** Giá trị `?quality=` trên URL; không hợp lệ thì tự phát hiện theo thiết bị. */
+  /** The ?quality= URL value; invalid values fall back to detection. */
   forcedQuality: string | null;
 }
 
@@ -57,7 +56,7 @@ export class SceneController {
 
     window.addEventListener('resize', this.onResize);
 
-    // Cho hình chuyển động trước, mọi thứ cần mạng đều nạp ở nền.
+    // Start rendering before anything that needs the network
     this.animate();
     void this.photos.loadInitialPhotos();
   }
@@ -86,11 +85,11 @@ export class SceneController {
     bloomPass.dispose();
     composer.dispose();
     renderer.dispose();
-    // Trình duyệt giới hạn số WebGL context, nên trả lại ngay thay vì chờ bộ gom rác.
+    // Browsers cap live WebGL contexts, so release it now
     renderer.forceContextLoss();
     renderer.domElement.remove();
 
-    // appState sống lâu hơn controller, không được giữ tham chiếu tới scene đã hủy.
+    // appState outlives this controller
     this.appState.focusTarget = null;
     this.appState.userControllingCamera = false;
   }
@@ -107,8 +106,7 @@ export class SceneController {
     this.updateDemo(dt);
     this.updateRotation(dt);
 
-    // Phải làm trước updateParticles: FOCUS đổi tọa độ thế giới về tọa độ của mainGroup, mà
-    // matrixWorld bình thường chỉ được cập nhật khi render, tức là trễ một khung hình.
+    // FOCUS needs this frame's matrixWorld, which render() would update too late
     ctx.mainGroup.updateMatrixWorld(true);
 
     updateParticles(ctx, dt, appState.mode, appState.focusTarget);
@@ -133,7 +131,6 @@ export class SceneController {
     this.appState.focusTarget = mode === 'FOCUS' ? this.pickRandomPhoto() : null;
   }
 
-  /** Khi tản ra và thấy bàn tay thì xoay theo tay, còn lại tự xoay chậm. */
   private updateRotation(dt: number): void {
     const { mode, hand, rotation, userControllingCamera } = this.appState;
 
@@ -173,7 +170,6 @@ function readDeviceEnv(): DeviceEnv {
   };
 }
 
-/** Giải phóng tài nguyên GPU của mọi đối tượng trong cây. Gọi dispose nhiều lần là an toàn. */
 function disposeObjectTree(root: THREE.Object3D): void {
   root.traverse((object) => {
     if (object instanceof THREE.InstancedMesh) object.dispose();

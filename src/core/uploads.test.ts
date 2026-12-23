@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { expect, it } from 'vitest';
 import { selectUploadFiles } from './uploads';
 
-// Feature: react-migration, Property 12: Lọc tệp tải lên
+// Feature: react-migration, Property 12
 it('Property 12: Lọc tệp tải lên', () => {
   const type = fc.oneof(
     fc.constantFrom('image/png', 'image/jpeg', 'image/', 'image', '', 'text/plain', 'video/mp4', 'x-image/png'),
@@ -17,7 +17,6 @@ it('Property 12: Lọc tệp tải lên', () => {
       const result = selectUploadFiles(input, room);
       const images = input.filter((f) => /^image\//.test(f.type));
 
-      // Lấy nhiều nhất có thể, giữ thứ tự, và luôn là tiền tố của danh sách ảnh.
       expect(result).toHaveLength(Math.min(images.length, room > 0 ? room : 0));
       result.forEach((file, i) => expect(file).toBe(images[i]));
     }),

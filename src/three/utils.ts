@@ -1,9 +1,6 @@
 import * as THREE from 'three';
 
-/**
- * Hệ số giảm chấn không phụ thuộc tốc độ khung hình: `lerp(a, b, k * dt)` cho cảm giác khác nhau
- * giữa màn hình 60Hz và 144Hz, còn 1 - e^(-k·dt) thì không.
- */
+/** Frame-rate independent lerp factor. */
 export function damp(k: number, dt: number): number {
   return 1 - Math.exp(-k * dt);
 }
@@ -20,7 +17,6 @@ export function createCanvas2D(
   return { canvas, ctx };
 }
 
-/** Sọc chéo đỏ trắng của kẹo gậy. */
 export function createCaneTexture(): THREE.CanvasTexture {
   const { canvas, ctx } = createCanvas2D(128, 128);
 
@@ -43,7 +39,6 @@ export function createCaneTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-/** Chấm tròn viền mềm dùng cho bông tuyết. */
 export function createSnowflakeTexture(): THREE.CanvasTexture {
   const { canvas, ctx } = createCanvas2D(32, 32);
 
@@ -57,7 +52,6 @@ export function createSnowflakeTexture(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(canvas);
 }
 
-/** Ảnh giữ chỗ khi không nạp được ảnh nào, để cây vẫn đầy đủ cả khi ngoại tuyến. */
 export function createPlaceholderTexture(index: number): THREE.CanvasTexture {
   const size = 256;
   const { canvas, ctx } = createCanvas2D(size, size);
@@ -69,7 +63,6 @@ export function createPlaceholderTexture(index: number): THREE.CanvasTexture {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
 
-  // Bông tuyết sáu cánh
   ctx.strokeStyle = 'rgba(255, 228, 160, 0.75)';
   ctx.lineWidth = 6;
   ctx.lineCap = 'round';

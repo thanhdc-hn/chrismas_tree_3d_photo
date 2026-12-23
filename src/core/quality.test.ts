@@ -9,7 +9,7 @@ const env = fc.record({
 });
 
 describe('quality', () => {
-  // Feature: react-migration, Property 2: Chọn Quality_Tier khớp mô hình tham chiếu
+  // Feature: react-migration, Property 2
   it('Property 2: Chọn Quality_Tier khớp mô hình tham chiếu', () => {
     fc.assert(
       fc.property(env, (e) => {
@@ -39,7 +39,7 @@ describe('quality', () => {
     expect(detectTier({ coarsePointer, cores, minViewport })).toBe(tier);
   });
 
-  // Feature: react-migration, Property 3: Ghi đè chất lượng chỉ chấp nhận tên hợp lệ
+  // Feature: react-migration, Property 3
   it('Property 3: Ghi đè chất lượng chỉ chấp nhận tên hợp lệ', () => {
     const forced = fc.oneof(
       fc.constantFrom('high', 'medium', 'low'),

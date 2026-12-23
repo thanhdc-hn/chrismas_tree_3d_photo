@@ -1,15 +1,14 @@
-/** Hành vi của một hạt: nội suy giữa vị trí trên cây, vị trí tản ra và vị trí được lấy nét. */
 import * as THREE from 'three';
 import type { Mode, ParticleType, ResolvedConfig } from '../types';
 import type { SceneContext } from './context';
 import { damp } from './utils';
 
-// Đối tượng tạm dùng lại để vòng lặp nóng không cấp phát bộ nhớ. Không giữ giá trị giữa các lần gọi.
+// Scratch objects, reused to avoid per-frame allocations
 const _tmpScale = new THREE.Vector3();
 const _tmpTarget = new THREE.Vector3();
 const _invMatrix = new THREE.Matrix4();
 
-/** Nơi ảnh được chọn bay tới trong Mode FOCUS (tọa độ thế giới). */
+// World position a focused photo flies to
 const FOCUS_WORLD_POS = new THREE.Vector3(0, 2, 35);
 
 export interface InstanceSlot {
@@ -23,10 +22,7 @@ export class Particle {
   private readonly baseScale: number;
   private readonly spinSpeed: THREE.Vector3;
 
-  /**
-   * @param mesh Với ảnh là Group thật trong scene. Với đồ trang trí và bụi vàng là Object3D rời,
-   *   không nằm trong scene, chỉ giữ phép biến đổi để ghi vào `instanced` mỗi khung hình.
-   */
+  /** `mesh` is a real scene object for photos, a detached transform holder for the rest. */
   constructor(
     readonly mesh: THREE.Object3D,
     readonly type: ParticleType,
@@ -45,7 +41,7 @@ export class Particle {
     if (type === 'DUST') this.randomizeScatterPosition(12, 20);
     else this.randomizeScatterPosition(8, 12);
 
-    // Vị trí trên cây của ảnh do PhotoManager xếp.
+    // PhotoManager lays out photos
     if (type !== 'PHOTO') this.randomizeTreePosition(config.particles);
   }
 
@@ -60,7 +56,6 @@ export class Particle {
     this.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
   }
 
-  /** Lấy một điểm ngẫu nhiên trong vỏ cầu. */
   private randomizeScatterPosition(minRadius: number, spread: number): void {
     const r = minRadius + Math.random() * spread;
     const theta = Math.random() * Math.PI * 2;
@@ -78,7 +73,7 @@ export class Particle {
 
     let target: THREE.Vector3;
     if (isFocused) {
-      // Đổi về tọa độ cục bộ của mainGroup để cây xoay thế nào ảnh vẫn đứng yên trước camera.
+      // To mainGroup space, so the photo stays put while the tree spins
       _invMatrix.copy(ctx.mainGroup.matrixWorld).invert();
       target = _tmpTarget.copy(FOCUS_WORLD_POS).applyMatrix4(_invMatrix);
     } else {
@@ -115,7 +110,6 @@ export class Particle {
 
   private targetScale(mode: Mode, isFocused: boolean, time: number): number {
     if (this.type === 'DUST') {
-      // Bụi vàng chỉ hiện khi tản ra, thu về 0 khi tụ thành cây.
       if (mode === 'TREE') return 0;
       return this.baseScale * (0.8 + 0.4 * Math.sin(time * 4 + this.mesh.id));
     }

@@ -4,16 +4,11 @@ export interface LayoutParams {
   loops: number;
 }
 
-/**
- * Nếu góc chỉ phụ thuộc độ cao thì khi số ảnh là bội của `loops`, các ảnh lệch nhau đúng
- * nguyên vòng và xếp chồng thành một cột. Cộng thêm góc vàng để luôn tản đều.
- */
+// Without this, photos stack in one column when count is a multiple of loops
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
-/** Ảnh nổi ra ngoài thân cây một khoảng này. */
 const OUTSET = 3;
 
-/** Xếp ảnh theo đường xoắn ốc quanh mặt nón của cây. */
 export function computePhotoPositions(
   count: number,
   { treeHeight, treeRadius, loops }: LayoutParams,

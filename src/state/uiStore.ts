@@ -1,9 +1,5 @@
-/** Kho trạng thái nhỏ cho UI, dùng với `useSyncExternalStore`. */
-
 export interface UiState {
-  /** Dòng thông báo dành cho người dùng. */
   status: string;
-  /** Số liệu thô của cử chỉ, chỉ thấy được sau khi nhấn D. */
   debug: string;
   uiHidden: boolean;
   debugVisible: boolean;
@@ -34,7 +30,7 @@ export function createUiStore(initial: Partial<UiState> = {}): UiStore {
   const listeners = new Set<() => void>();
 
   function patch(partial: Partial<UiState>): void {
-    // GestureService gọi hàm này mỗi khung hình webcam, nên không đổi gì thì không thông báo.
+    // Called every webcam frame, so skip no-op updates
     const keys = Object.keys(partial) as (keyof UiState)[];
     if (keys.every((key) => Object.is(partial[key], state[key]))) return;
 

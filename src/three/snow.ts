@@ -1,4 +1,3 @@
-/** Tuyết rơi. Gắn vào scene thay vì mainGroup nên không xoay theo cây. */
 import * as THREE from 'three';
 import type { SceneContext } from './context';
 import { createSnowflakeTexture } from './utils';
@@ -24,7 +23,7 @@ export function createSnow({ scene, clock, config }: SceneContext): Snow {
     positions[i * 3 + 1] = randFloatSpread(AREA.y);
     positions[i * 3 + 2] = randFloatSpread(AREA.z);
 
-    fallSpeeds[i] = 6 + Math.random() * 12; // đơn vị/giây
+    fallSpeeds[i] = 6 + Math.random() * 12; // units per second
     swayAmounts[i] = 0.1 + Math.random() * 0.5;
   }
 
@@ -44,6 +43,7 @@ export function createSnow({ scene, clock, config }: SceneContext): Snow {
 
   const points = new THREE.Points(geometry, material);
   points.frustumCulled = false;
+  // Not in mainGroup, so snow does not spin with the tree
   scene.add(points);
 
   return {
