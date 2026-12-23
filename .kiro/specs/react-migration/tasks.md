@@ -94,30 +94,30 @@ Chuyển dự án sang Vite + React + TypeScript. Logic Three.js được giữ 
 - [x] 4. Checkpoint - Kiểm tra lõi thuần
   - Chạy `tsc --noEmit` và `vitest --run`, đảm bảo mọi test đạt. Hỏi người dùng nếu có thắc mắc.
 
-- [ ] 5. Chuyển các module Three.js sang TypeScript
-  - [ ] 5.1 Chuyển `utils`, `particle`, `tree`, `snow`
+- [x] 5. Chuyển các module Three.js sang TypeScript
+  - [x] 5.1 Chuyển `utils`, `particle`, `tree`, `snow`
     - Chuyển `js/utils.js`, `js/particle.js`, `js/tree.js`, `js/snow.js` sang `src/three/*.ts`
     - Bỏ singleton cấp module: định nghĩa `SceneContext` (`scene`, `camera`, `mainGroup`, `clock`, `particles`, `instancedMeshes`, `config`) và truyền qua tham số
     - _Requirements: 2.5, 3.1, 3.2, 3.3, 3.4_
-  - [ ] 5.2 Chuyển `scene.ts`
+  - [x] 5.2 Chuyển `scene.ts`
     - Dựng renderer, camera, đèn, môi trường, OrbitControls, Bloom và trả về một đối tượng; đặt `controls` start/end để cập nhật `appState.userControllingCamera`
     - Trả về cả `bloomPass` và render target của environment map để `SceneController` dispose được
     - Import `three/examples/jsm/...` từ npm thay cho import map
     - _Requirements: 2.1, 2.4, 3.1, 3.5, 3.6_
-  - [ ] 5.3 Chuyển `PhotoManager` (`src/three/photos.ts`)
+  - [x] 5.3 Chuyển `PhotoManager` (`src/three/photos.ts`)
     - `loadInitialPhotos` (manifest, ảnh dự phòng, ảnh giữ chỗ), `addFiles`, `addTexture` (chặn `maxCount`, `dispose` texture bị từ chối), `count`, `dispose`
     - Dùng `parseManifest`, `selectUploadFiles`, `computePhotoPositions`; đường dẫn dựa trên `import.meta.env.BASE_URL`; manifest thiếu thì im lặng
     - Sở hữu geometry và material khung ảnh dùng chung, giải phóng trong `dispose`
     - Dùng cờ `disposed` để loại texture đến muộn
     - _Requirements: 6.2, 9.1, 9.2, 9.3, 9.4_
-  - [ ]* 5.4 Viết property test cho giới hạn số ảnh
+  - [x]* 5.4 Viết property test cho giới hạn số ảnh
     - **Property 11: Số ảnh không bao giờ vượt maxCount**
     - Dùng texture giả để chạy không cần WebGL
     - **Validates: Requirements 9.4**
-  - [ ] 5.5 Chuyển `capture.ts`
+  - [x] 5.5 Chuyển `capture.ts`
     - Nhận `composer` và `renderer` qua tham số, giữ logic vẽ tiêu đề, watermark, iOS
     - _Requirements: 6.3_
-  - [ ] 5.6 Cài đặt `SceneController`
+  - [x] 5.6 Cài đặt `SceneController`
     - Ghép scene, tree, dust, snow, `PhotoManager`; tạo `ResolvedConfig` từ CONFIG và `resolveTier(URL quality)`
     - Vòng lặp `animate` ngoài React với `clampDelta`, `advanceDemo`, `updateRotation`, `updateMatrixWorld`
     - `pickRandomPhoto`, `saveImage`, `dispose` (hủy rAF, gỡ listener, giải phóng GPU kể cả `bloomPass` và environment map, đặt lại `focusTarget` và `userControllingCamera`)

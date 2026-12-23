@@ -93,7 +93,7 @@ src/
     quality.ts  keys.ts  gestureClassifier.ts  demoSequence.ts
     manifest.ts  photoLayout.ts  uploads.ts  time.ts
   three/
-    SceneController.ts  scene.ts  tree.ts  snow.ts
+    SceneController.ts  context.ts  scene.ts  tree.ts  snow.ts
     particle.ts  photos.ts (PhotoManager)  capture.ts  utils.ts
   services/GestureService.ts
   components/
@@ -184,7 +184,7 @@ Quy tắc của từng hàm bám sát code cũ:
 ### SceneController (`src/three/SceneController.ts`)
 
 ```ts
-// Thay cho mọi singleton cấp module của bản cũ, mỗi SceneController tạo một bản riêng
+// src/three/context.ts: thay cho mọi singleton cấp module của bản cũ, mỗi SceneController tạo một bản riêng
 export interface SceneContext {
   scene: Scene;
   camera: PerspectiveCamera;
@@ -199,7 +199,7 @@ export interface SceneDeps {
   appState: AppState;
   config: Config;
   demo: { active: boolean };
-  onFrameError?: (e: unknown) => void;
+  forcedQuality: string | null;   // ?quality= trên URL, do App đọc
 }
 
 export class SceneController {
@@ -226,6 +226,7 @@ export class PhotoManager {
   addFiles(files: File[]): void;            // selectUploadFiles + object URL
   addTexture(t: Texture): boolean;          // chặn ở maxCount
   count(): number;
+  pickRandom(): Object3D | null;
   dispose(): void;
 }
 ```
