@@ -15,3 +15,11 @@ node_modules/
 images/*
 !images/.gitkeep
 !images/manifest.example.json
+
+# Build output
+dist/
+
+# Personal photos (Vite public folder) — same rule as above
+public/images/*
+!public/images/.gitkeep
+!public/images/manifest.example.json
