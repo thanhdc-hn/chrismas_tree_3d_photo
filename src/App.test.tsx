@@ -1,0 +1,267 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from './App';
+
+const mocks = vi.hoisted(() => ({
+  controllers: [] as any[],
+  gestures: [] as any[],
+  failWebGL: false,
+}));
+
+vi.mock('./three/SceneController', () => ({
+  SceneController: class {
+    canvas = document.createElement('canvas');
+    photos = { addFiles: vi.fn() };
+    pickRandomPhoto = vi.fn(() => null);
+    saveImage = vi.fn(async () => true);
+    dispose = vi.fn(() => this.canvas.remove());
+    constructor(
+      container: HTMLElement,
+      readonly deps: any,
+    ) {
+      if (mocks.failWebGL) throw new Error('no WebGL');
+      container.append(this.canvas);
+      mocks.controllers.push(this);
+    }
+  },
+}));
+vi.mock('./services/GestureService', () => ({
+  GestureService: class {
+    init = vi.fn(async () => true);
+    dispose = vi.fn();
+    constructor(readonly deps: any) {
+      mocks.gestures.push(this);
+    }
+  },
+}));
+
+const SEEN_KEY = 'grand-luxury-tree:onboarded';
+const setUrl = (query: string) => window.history.replaceState(null, '', `/${query}`);
+const byId = (id: string) => document.getElementById(id);
+const live = (list: any[]) => list.filter((item) => !item.dispose.mock.calls.length);
+const appState = () => live(mocks.controllers)[0].deps.appState;
+const ui = () => live(mocks.gestures)[0].deps.ui;
+const press = (key: string, target: Element = document.body, extra = {}) =>
+  fireEvent.keyDown(target, { key, ...extra });
+
+beforeEach(() => {
+  mocks.controllers.length = 0;
+  mocks.gestures.length = 0;
+  mocks.failWebGL = false;
+  localStorage.clear();
+  setUrl('');
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('vòng đời', () => {
+  it('StrictMode chỉ để lại một scene, một canvas và một GestureService', () => {
+    const { unmount } = render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+    expect(mocks.controllers).toHaveLength(2);
+    expect(live(mocks.controllers)).toHaveLength(1);
+    expect(live(mocks.gestures)).toHaveLength(1);
+    expect(document.querySelectorAll('canvas')).toHaveLength(1);
+    expect(live(mocks.gestures)[0].init).toHaveBeenCalledWith(byId('webcam'));
+
+    unmount();
+    expect(live(mocks.controllers)).toHaveLength(0);
+    expect(live(mocks.gestures)).toHaveLength(0);
+    expect(document.querySelectorAll('canvas')).toHaveLength(0);
+  });
+
+  it('nút Save dùng scene còn sống sau StrictMode', async () => {
+    render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+    await act(async () => byId('save-btn')?.click());
+    expect(mocks.controllers[0].saveImage).not.toHaveBeenCalled();
+    expect(mocks.controllers[1].saveImage).toHaveBeenCalledTimes(1);
+  });
+
+  it('unmount gỡ listener bàn phím và class trên body', () => {
+    const { unmount } = render(<App />);
+    const state = appState();
+    press('h');
+    expect(document.body.className).toBe('ui-hidden-all');
+    unmount();
+    expect(document.body.className).toBe('');
+    press('s');
+    expect(state.mode).toBe('TREE');
+  });
+
+  it('không có WebGL thì giao diện vẫn còn', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.failWebGL = true;
+    render(<App />);
+    expect(screen.getByText('Merry Christmas')).toBeTruthy();
+    expect(byId('status-info')?.textContent).toBe('This browser does not support WebGL');
+    expect(mocks.gestures).toHaveLength(0);
+  });
+});
+
+describe('Loader', () => {
+  it('mờ dần rồi bị gỡ sau 800 ms', () => {
+    vi.useFakeTimers();
+    render(<App />);
+    expect(byId('loader')?.style.opacity).toBe('0');
+    act(() => void vi.advanceTimersByTime(799));
+    expect(byId('loader')).not.toBeNull();
+    act(() => void vi.advanceTimersByTime(1));
+    expect(byId('loader')).toBeNull();
+  });
+});
+
+describe('SaveButton', () => {
+  const button = () => byId('save-btn') as HTMLButtonElement;
+
+  it.each([
+    ['thành công', async () => true, 'Saved'],
+    ['trả về false', async () => false, 'Failed'],
+    ['ném lỗi', async () => Promise.reject(new Error('lỗi')), 'Failed'],
+  ])('%s', async (_name, saveImage, label) => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<App />);
+    mocks.controllers[0].saveImage.mockImplementation(saveImage);
+
+    fireEvent.click(button());
+    expect(button().textContent).toBe('Saving…');
+    expect(button().disabled).toBe(true);
+
+    await act(async () => {});
+    expect(button().textContent).toBe(label);
+    act(() => void vi.advanceTimersByTime(1599));
+    expect(button().disabled).toBe(true);
+    act(() => void vi.advanceTimersByTime(1));
+    expect(button().textContent).toBe('Save Image');
+    expect(button().disabled).toBe(false);
+  });
+});
+
+describe('Onboarding', () => {
+  const isOpen = () => !byId('onboarding')?.hidden;
+
+  it('tự mở lần đầu, nút bắt đầu đóng lại và ghi nhớ', () => {
+    render(<App />);
+    expect(isOpen()).toBe(true);
+    fireEvent.click(screen.getByText('Start'));
+    expect(isOpen()).toBe(false);
+    expect(localStorage.getItem(SEEN_KEY)).toBe('1');
+  });
+
+  it('Escape cũng đóng và ghi nhớ', () => {
+    render(<App />);
+    press('Escape');
+    expect(isOpen()).toBe(false);
+    expect(localStorage.getItem(SEEN_KEY)).toBe('1');
+  });
+
+  it('đã xem thì không tự mở, nút Controls mở lại được', () => {
+    localStorage.setItem(SEEN_KEY, '1');
+    render(<App />);
+    expect(isOpen()).toBe(false);
+    fireEvent.click(screen.getByText('Controls'));
+    expect(isOpen()).toBe(true);
+  });
+
+  it('localStorage ném lỗi thì vẫn mở và đóng được', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
+    render(<App />);
+    expect(isOpen()).toBe(true);
+    fireEvent.click(screen.getByText('Start'));
+    expect(isOpen()).toBe(false);
+  });
+});
+
+describe('phím tắt', () => {
+  it('T, S đổi Mode; H, D bật tắt class trên body', () => {
+    render(<App />);
+    appState().focusTarget = {};
+    press('s');
+    expect(appState()).toMatchObject({ mode: 'SCATTER', focusTarget: null });
+    press('T');
+    expect(appState().mode).toBe('TREE');
+
+    press('d');
+    press('h');
+    expect([...document.body.classList].sort()).toEqual(['debug-visible', 'ui-hidden-all']);
+    press('d');
+    press('h');
+    expect(document.body.classList).toHaveLength(0);
+  });
+
+  it('bỏ qua tổ hợp phím và phím gõ trong input', () => {
+    render(<App />);
+    press('s', document.body, { ctrlKey: true });
+    press('s', byId('file-input')!);
+    expect(appState().mode).toBe('TREE');
+  });
+});
+
+describe('chọn ảnh', () => {
+  it.each(['file-input', 'folder-input'])('%s chuyển tệp cho scene và xóa giá trị input', (id) => {
+    render(<App />);
+    const input = byId(id) as HTMLInputElement;
+    const file = new File(['x'], 'a.png', { type: 'image/png' });
+    const reset = vi.fn();
+    Object.defineProperty(input, 'files', { value: [file] });
+    Object.defineProperty(input, 'value', { get: () => 'a.png', set: reset });
+    fireEvent.change(input);
+    expect(mocks.controllers[0].photos.addFiles).toHaveBeenCalledWith([file]);
+    expect(reset).toHaveBeenCalledWith('');
+  });
+
+  it('input thư mục có webkitdirectory', () => {
+    render(<App />);
+    expect(byId('folder-input')?.hasAttribute('webkitdirectory')).toBe(true);
+  });
+});
+
+describe('khung webcam', () => {
+  it('hiện trạng thái và số liệu, ẩn khi không dùng được cử chỉ', () => {
+    render(<App />);
+    act(() => ui().patch({ status: 'Open palm · Nebula', debug: 'size 0.2' }));
+    expect(byId('status-info')?.textContent).toBe('Open palm · Nebula');
+    expect(byId('debug-info')?.textContent).toBe('size 0.2');
+
+    act(() => ui().patch({ webcamVisible: false }));
+    expect(byId('webcam-wrapper')?.style.display).toBe('none');
+    expect(byId('webcam')).not.toBeNull();
+  });
+});
+
+describe('tham số URL', () => {
+  it('demo=1: ẩn UI, không onboarding, không cử chỉ, bỏ qua phím tắt', () => {
+    setUrl('?demo=1');
+    render(<App />);
+    expect(mocks.controllers[0].deps.demo).toEqual({ active: true });
+    expect(mocks.gestures).toHaveLength(0);
+    expect(byId('onboarding')?.hidden).toBe(true);
+    expect(document.body.className).toBe('ui-hidden-all');
+    press('h');
+    press('s');
+    expect(document.body.className).toBe('ui-hidden-all');
+    expect(appState().mode).toBe('TREE');
+  });
+
+  it('chỉ demo=1 mới bật demo; quality được chuyển cho scene', () => {
+    setUrl('?demo=true&quality=low');
+    render(<App />);
+    expect(mocks.controllers[0].deps).toMatchObject({ demo: { active: false }, forcedQuality: 'low' });
+  });
+});

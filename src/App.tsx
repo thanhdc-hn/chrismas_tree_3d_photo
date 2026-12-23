@@ -1,0 +1,47 @@
+import { useMemo, useRef, useState } from 'react';
+import { CanvasHost } from './components/CanvasHost';
+import { Loader } from './components/Loader';
+import { OnboardingDialog } from './components/OnboardingDialog';
+import { UILayer } from './components/UILayer';
+import { WebcamPanel } from './components/WebcamPanel';
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import { hasSeenOnboarding } from './hooks/useOnboarding';
+import { createAppState } from './state/appState';
+import { AppServicesProvider } from './state/AppServices';
+import { createUiStore } from './state/uiStore';
+import type { SceneController } from './three/SceneController';
+
+function readUrlOptions(): { demo: boolean; forcedQuality: string | null } {
+  const params = new URLSearchParams(window.location.search);
+  return { demo: params.get('demo') === '1', forcedQuality: params.get('quality') };
+}
+
+export function App() {
+  const [{ demo, forcedQuality }] = useState(readUrlOptions);
+  const [appState] = useState(createAppState);
+  const [uiStore] = useState(() =>
+    createUiStore({ uiHidden: demo, onboardingOpen: !demo && !hasSeenOnboarding() }),
+  );
+  const controllerRef = useRef<SceneController>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const services = useMemo(
+    () => ({ appState, uiStore, controllerRef, videoRef }),
+    [appState, uiStore],
+  );
+
+  return (
+    <AppServicesProvider value={services}>
+      <KeyboardShortcuts demo={demo} />
+      <Loader />
+      <CanvasHost demo={demo} forcedQuality={forcedQuality} />
+      <UILayer />
+      <OnboardingDialog />
+      <WebcamPanel />
+    </AppServicesProvider>
+  );
+}
+
+function KeyboardShortcuts({ demo }: { demo: boolean }) {
+  useKeyboardShortcuts(demo);
+  return null;
+}

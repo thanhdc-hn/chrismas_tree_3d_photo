@@ -1,0 +1,41 @@
+import { useOnboarding } from '../hooks/useOnboarding';
+import { useUiStore } from '../hooks/useUiStore';
+
+const GESTURES = [
+  { emoji: '✊', name: 'Closed fist', effect: 'Gathers the particles into a tree' },
+  { emoji: '🖐️', name: 'Open palm', effect: 'Bursts into a nebula; move your hand to turn the view' },
+  { emoji: '🤏', name: 'Pinch', effect: 'Brings a random photo up close' },
+];
+
+export function OnboardingDialog() {
+  const open = useUiStore((s) => s.onboardingOpen);
+  const { closeOnboarding } = useOnboarding();
+
+  return (
+    <div id="onboarding" hidden={!open}>
+      <div className="onboarding-card">
+        <h2>Control the Tree by Hand</h2>
+        <ul className="gesture-list">
+          {GESTURES.map(({ emoji, name, effect }) => (
+            <li key={name}>
+              <span className="gesture-emoji">{emoji}</span>
+              <strong>{name}</strong>
+              <span>{effect}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="onboarding-note">
+          No camera? Drag to rotate, scroll to zoom, and press <kbd>T</kbd> / <kbd>S</kbd> to switch shapes.
+        </p>
+        <button
+          className="upload-btn onboarding-start"
+          id="onboarding-close"
+          type="button"
+          onClick={closeOnboarding}
+        >
+          Start
+        </button>
+      </div>
+    </div>
+  );
+}

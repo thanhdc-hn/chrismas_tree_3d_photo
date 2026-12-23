@@ -130,48 +130,48 @@ Chuyển dự án sang Vite + React + TypeScript. Logic Three.js được giữ 
   - Thất bại thì ẩn webcam, đặt thông báo; `dispose()` dừng track, đóng `handLandmarker`, hủy rAF và xử lý trường hợp dispose khi `init` còn đang chờ
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8_
 
-- [ ] 7. Xây dựng giao diện React
-  - [ ] 7.1 Tạo hook `useUiStore(selector)` và React Context `AppServices`
+- [x] 7. Xây dựng giao diện React
+  - [x] 7.1 Tạo hook `useUiStore(selector)` và React Context `AppServices`
     - Context gồm `appState`, `uiStore`, `controllerRef`, `videoRef`
     - Selector trả giá trị nguyên thủy, để `setDebug`/`setStatus` chỉ re-render `WebcamPanel`
     - _Requirements: 5.2, 5.5, 5.6_
-  - [ ] 7.2 Tạo `CanvasHost`
+  - [x] 7.2 Tạo `CanvasHost`
     - `useEffect` tạo `SceneController` và (nếu không demo) `GestureService`, cleanup gọi `dispose()`, đảm bảo chỉ một canvas khi StrictMode
     - Gán `controllerRef.current` khi mount, đặt `null` khi cleanup; lấy `<video>` từ `videoRef`
     - Gọi `uiStore.patch({ loaderVisible: false })` sau khi vòng lặp chạy
     - _Requirements: 2.1, 2.2, 2.3, 2.6, 3.8, 8.1_
-  - [ ] 7.3 Tạo `Loader` và `WebcamPanel`
+  - [x] 7.3 Tạo `Loader` và `WebcamPanel`
     - `Loader` dùng cùng markup với loader tĩnh trong `index.html`, mờ dần rồi gỡ sau 800 ms; `WebcamPanel` luôn mount, gồm `<video ref={videoRef}>`, `debug-info`, `status-info`, ẩn theo `webcamVisible`
     - _Requirements: 6.9, 8.6, 8.9_
-  - [ ] 7.4 Tạo `SaveButton`
+  - [x] 7.4 Tạo `SaveButton`
     - Máy trạng thái `idle → saving → saved/failed → idle` sau 1600 ms, dọn timer khi unmount
     - Lưu ảnh qua `controllerRef`; ref là `null` thì hiển thị "Failed"
     - _Requirements: 6.3, 6.4_
-  - [ ] 7.5 Tạo `OnboardingDialog` và hook `useOnboarding`
+  - [x] 7.5 Tạo `OnboardingDialog` và hook `useOnboarding`
     - Đọc/ghi `localStorage` khóa `grand-luxury-tree:onboarded` trong try/catch; tự mở lần đầu khi không demo
     - _Requirements: 6.5, 6.6, 6.7, 6.8_
-  - [ ] 7.6 Tạo `UILayer`
+  - [x] 7.6 Tạo `UILayer`
     - Tiêu đề, input thư mục (`webkitdirectory`) và tệp, `SaveButton`, nút Controls, dòng gợi ý; đồng bộ class `ui-hidden-all` và `debug-visible` trên `document.body`
     - Thêm ảnh qua `controllerRef.current?.photos.addFiles(...)`
     - Reset `input.value = ''` trước mọi lần thoát sớm khi chọn tệp
     - _Requirements: 6.1, 6.2, 7.1, 7.2_
-  - [ ] 7.7 Tạo hook `useKeyboardShortcuts`
+  - [x] 7.7 Tạo hook `useKeyboardShortcuts`
     - Đăng ký `keydown` trong `useEffect`, gọi `reduceKey`, áp kết quả vào `appState` và `uiStore`, gỡ listener khi cleanup
     - Khi Escape đóng onboarding, gọi `closeOnboarding()` để ghi `localStorage`
     - _Requirements: 5.3, 5.4, 6.6, 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8_
-  - [ ] 7.8 Tạo `App.tsx` và `main.tsx`
+  - [x] 7.8 Tạo `App.tsx` và `main.tsx`
     - Đọc `demo` và `quality` từ URL, bật Demo_Mode (ẩn UI, không onboarding, không cử chỉ), bọc `StrictMode`
     - _Requirements: 5.2, 10.1, 10.2, 10.3_
-  - [ ] 7.9 Cập nhật `index.html`
+  - [x] 7.9 Cập nhật `index.html`
     - Giữ thẻ meta, Twitter và liên kết phông Cinzel; `og:url` là `%VITE_SITE_URL%/`, `og:image` là `%VITE_SITE_URL%/assets/og-image.png`
     - Xóa `importmap` và `<script src="js/main.js">`; thêm `<div id="root">` chứa loader tĩnh (kèm CSS có hiệu lực trước khi bundle tải xong) và `<script type="module" src="/src/main.tsx">`
     - _Requirements: 1.2, 6.10, 11.2, 11.3, 13.1_
-  - [ ] 7.10 Viết test vòng đời (bắt buộc)
+  - [x] 7.10 Viết test vòng đời (bắt buộc)
     - Với mock `SceneController` và `GestureService`: mount/unmount/StrictMode chỉ còn một instance sống, `controllerRef` được đặt và xóa đúng
     - Với `GestureService` thật và MediaPipe/webcam giả: `dispose()` khi `init` còn đang chờ phải dừng stream và không khởi động vòng dự đoán
     - Với `SceneController` thật và renderer giả: `dispose()` hủy rAF, gỡ listener, dispose `bloomPass` và environment map, đặt lại `focusTarget`
     - _Requirements: 2.1, 2.2, 2.3, 2.7, 8.8_
-  - [ ]* 7.11 Viết test ví dụ và edge case cho UI
+  - [x]* 7.11 Viết test ví dụ và edge case cho UI
     - Kiểm tra `SaveButton` (thành công, `false`, ném lỗi, 1600 ms), onboarding (mở, đóng bằng nút và Escape đều ghi storage, `localStorage` ném lỗi), Loader 800 ms, gỡ listener phím, demo bật từ URL, manifest 404, MediaPipe và webcam bị từ chối
     - _Requirements: 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 7.8, 8.7, 9.2, 10.1, 10.3_
 
