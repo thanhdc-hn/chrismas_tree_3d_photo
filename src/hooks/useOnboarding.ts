@@ -26,7 +26,7 @@ export function useOnboarding(): { openOnboarding: () => void; closeOnboarding: 
     () => ({
       openOnboarding: () => uiStore.patch({ onboardingOpen: true }),
       closeOnboarding: () => {
-        uiStore.patch({ onboardingOpen: false });
+        uiStore.patch({ onboardingOpen: false, cameraAllowed: true });
         markOnboardingSeen();
       },
     }),

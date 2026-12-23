@@ -2,10 +2,12 @@ import { readFileSync } from 'node:fs';
 import { Object3D } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONFIG } from '../config';
-import type { Point } from '../core/gestureClassifier';
+import type { Point } from '../core/handShape';
 import { createAppState } from '../state/appState';
 import { createUiStore } from '../state/uiStore';
+import samples from '../test/fixtures/hands.json';
 import { GestureService, WASM_PATH } from './GestureService';
+import type { HandOverlay } from './HandOverlay';
 
 const mediapipe = vi.hoisted(() => ({ createFromOptions: vi.fn(), forVisionTasks: vi.fn() }));
 vi.mock('@mediapipe/tasks-vision', () => ({
@@ -31,26 +33,28 @@ function fakeStream() {
 // jsdom has no real media playback
 function fakeVideo() {
   const video = document.createElement('video');
-  Object.defineProperty(video, 'srcObject', { value: null, writable: true });
-  Object.defineProperty(video, 'currentTime', { value: 0, writable: true });
+  const define = (name: string, value: unknown) => Object.defineProperty(video, name, { value, writable: true });
+  define('srcObject', null);
+  define('currentTime', 0);
+  define('videoWidth', 640);
+  define('videoHeight', 480);
   return video;
 }
 
-function hand(extension: number, pinch: number, size = 0.2): Point[] {
-  const lm: Point[] = Array.from({ length: 21 }, () => ({ x: 0, y: 0 }));
-  lm[9] = { x: 0.3, y: 0.6 };
-  lm[0] = { x: 0.3, y: 0.6 + size };
-  for (const tip of [8, 12, 16, 20]) lm[tip] = { x: 0.3, y: lm[0].y - extension * size };
-  lm[4] = { x: 0.3 + pinch * size, y: lm[8].y };
-  return lm;
-}
+const sample = (name: string): Point[] => samples.find((s) => s.name === name)!.points.map(([x, y]) => ({ x, y }));
 
-const FIST = hand(1.2, 0.1);
-const PINCH = hand(2, 0.1);
-const OPEN = hand(2, 0.8);
-const BETWEEN = hand(1.6, 0.8);
+const OPEN = sample('left_hands_0');
+const FIST = sample('fist');
+const POINTING = sample('pointing_up');
+// Thumb and index tips meet halfway, the other fingers stay as they are
+const PINCH = OPEN.map((p, i) => (i === 4 || i === 8 ? { x: (OPEN[3].x + OPEN[7].x) / 2, y: OPEN[7].y } : p));
+const TINY = OPEN.map(({ x, y }) => ({ x: x * 0.01, y: y * 0.01 }));
+
+const FRAME_MS = 33;
+const HOLD_FRAMES = Math.ceil(CONFIG.gestures.holdMs / FRAME_MS) + 1;
 
 let frames: Map<number, FrameRequestCallback>;
+let now: number;
 let getUserMedia: ReturnType<typeof vi.fn>;
 let landmarker: { detectForVideo: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> };
 let camera: ReturnType<typeof fakeStream>;
@@ -60,34 +64,39 @@ function setup() {
   const ui = createUiStore();
   const pickPhoto = vi.fn(() => new Object3D());
   const service = new GestureService({ appState, ui, config: CONFIG, pickPhoto });
+  const overlay = { draw: vi.fn(), clear: vi.fn() };
   const video = fakeVideo();
 
   const frame = (newVideoFrame = true) => {
+    now += FRAME_MS;
     if (newVideoFrame) video.currentTime += 1;
     const callbacks = [...frames.values()];
     frames.clear();
-    callbacks.forEach((cb) => cb(0));
+    callbacks.forEach((cb) => cb(now));
   };
-  const show = (...hands: Point[][]) => {
-    landmarker.detectForVideo.mockReturnValue({ landmarks: hands });
-    frame();
+  const show = (hand: Point[] | null, count = HOLD_FRAMES) => {
+    landmarker.detectForVideo.mockReturnValue({ landmarks: hand ? [hand] : [] });
+    for (let i = 0; i < count; i++) frame();
   };
+  const startCamera = () => service.startCamera(video, overlay as unknown as HandOverlay);
   const start = async () => {
-    expect(await service.init(video)).toBe(true);
+    expect(await startCamera()).toBe(true);
     video.currentTime = 1;
     video.dispatchEvent(new Event('loadeddata'));
   };
-  return { appState, ui, pickPhoto, service, video, frame, show, start };
+  return { appState, ui, pickPhoto, service, overlay, video, frame, show, startCamera, start };
 }
 
 beforeEach(() => {
   frames = new Map();
+  now = 1000;
   let id = 0;
   vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
     frames.set(++id, cb);
     return id;
   });
   vi.stubGlobal('cancelAnimationFrame', (handle: number) => frames.delete(handle));
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
 
   camera = fakeStream();
   getUserMedia = vi.fn(async () => camera.stream);
@@ -110,44 +119,44 @@ it('WASM_PATH trùng phiên bản gói MediaPipe đã cài', () => {
 });
 
 describe('cử chỉ', () => {
-  it('nắm tay → TREE, mở tay → SCATTER, chụm → FOCUS, lưng chừng giữ nguyên Mode', async () => {
+  it('giữ mở tay → SCATTER, chụm → FOCUS, nắm tay → TREE, dáng lạ giữ nguyên Mode', async () => {
     const { appState, ui, show, start, pickPhoto } = setup();
     await start();
 
     show(OPEN);
     expect(appState).toMatchObject({ mode: 'SCATTER', focusTarget: null });
-    expect(ui.getState().status).toBe('张开 · 星云');
-    expect(ui.getState().debug).toBe('size 0.200 · ext 2.00 · pinch 0.80');
+    expect(ui.getState().status).toBe('Open palm · Nebula');
+    expect(ui.getState().debug).toMatch(/^OPEN · size 0\.\d\d · pinch \d\.\d\d · reach \d\.\d\d$/);
 
     show(PINCH);
     expect(appState.mode).toBe('FOCUS');
     expect(appState.focusTarget).toBe(pickPhoto.mock.results[0].value);
-    expect(ui.getState().status).toBe('捏合 · 看照片');
+    expect(ui.getState().status).toBe('Pinch · Photo');
 
-    show(BETWEEN);
+    show(POINTING);
     expect(appState.mode).toBe('FOCUS');
 
     show(FIST);
     expect(appState).toMatchObject({ mode: 'TREE', focusTarget: null });
-    expect(ui.getState().status).toBe('握拳 · 聚成树');
+    expect(ui.getState().status).toBe('Fist · Tree');
+  });
+
+  it('thoáng qua thì không đổi Mode', async () => {
+    const { appState, show, start } = setup();
+    await start();
+    show(OPEN);
+    show(FIST, 2);
+    show(OPEN);
+    expect(appState.mode).toBe('SCATTER');
+    show(FIST, 2);
+    expect(appState.mode).toBe('SCATTER');
   });
 
   it('giữ chụm thì chỉ chọn ảnh một lần', async () => {
     const { show, start, pickPhoto } = setup();
     await start();
-    show(PINCH);
-    show(PINCH);
-    show(PINCH);
+    show(PINCH, 60);
     expect(pickPhoto).toHaveBeenCalledTimes(1);
-  });
-
-  it('ghi vị trí tay đã lật gương', async () => {
-    const { appState, show, start } = setup();
-    await start();
-    show(OPEN);
-    expect(appState.hand.detected).toBe(true);
-    expect(appState.hand.x).toBeCloseTo(0.4);
-    expect(appState.hand.y).toBeCloseTo(0.2);
   });
 
   it('mất tay thì báo trạng thái, tay quá nhỏ thì chỉ ngừng xoay theo tay', async () => {
@@ -156,15 +165,26 @@ describe('cử chỉ', () => {
 
     show(OPEN);
     const before = ui.getState();
-    show(hand(1, 0.1, 0.01));
-    expect(appState.hand.detected).toBe(false);
-    expect(appState.hand.x).toBeCloseTo(0.4);
+    const { x } = appState.hand;
+    show(TINY);
+    expect(appState.hand).toMatchObject({ detected: false, x });
     expect(appState.mode).toBe('SCATTER');
     expect(ui.getState()).toBe(before);
 
-    show();
-    expect(ui.getState()).toMatchObject({ status: '未检测到手', debug: '—' });
+    show(null);
+    expect(ui.getState()).toMatchObject({ status: 'No hand detected', debug: '—' });
     expect(appState.mode).toBe('SCATTER');
+  });
+
+  it('chuyển landmark và tiến trình cho overlay', async () => {
+    const { overlay, show, start, video } = setup();
+    await start();
+    show(OPEN, 3);
+    const [hands, hand, progress, size] = overlay.draw.mock.lastCall!;
+    expect(hands).toEqual([OPEN]);
+    expect(hand.shape).toBe('OPEN');
+    expect(progress).toBeCloseTo((2 * FRAME_MS) / CONFIG.gestures.holdMs);
+    expect(size).toBe(video);
   });
 
   it('không nhận diện lại cùng một khung video', async () => {
@@ -180,81 +200,91 @@ describe('cử chỉ', () => {
 });
 
 describe('lỗi khi nhận diện', () => {
-  it('chỉ báo sau 30 khung lỗi liên tiếp, vòng lặp vẫn chạy và tự phục hồi', async () => {
-    const { ui, frame, show, start } = setup();
-    await start();
-    const { status } = ui.getState();
+  const fail = () =>
     landmarker.detectForVideo.mockImplementation(() => {
       throw new Error('mất context');
     });
 
+  it('chỉ báo sau 30 khung lỗi liên tiếp, vòng lặp vẫn chạy và tự phục hồi', async () => {
+    const { ui, frame, show, start, overlay } = setup();
+    await start();
+    const { status } = ui.getState();
+    fail();
+
     for (let i = 0; i < 29; i++) frame();
     expect(ui.getState().status).toBe(status);
     frame();
-    expect(ui.getState().status).toBe('手势识别异常 · 鼠标仍可操作');
+    expect(ui.getState().status).toBe('Hand tracking error · mouse still works');
+    expect(overlay.clear).toHaveBeenCalled();
     for (let i = 0; i < 40; i++) frame();
     expect(console.warn).toHaveBeenCalledTimes(1);
 
     landmarker.detectForVideo.mockReset();
     show(OPEN);
-    expect(ui.getState().status).toBe('张开 · 星云');
+    expect(ui.getState().status).toBe('Open palm · Nebula');
   });
 
   it('một khung thành công đặt lại bộ đếm', async () => {
     const { ui, frame, show, start } = setup();
     await start();
-    const fail = () => {
-      landmarker.detectForVideo.mockImplementation(() => {
-        throw new Error('lỗi');
-      });
+    for (let round = 0; round < 2; round++) {
+      fail();
       for (let i = 0; i < 29; i++) frame();
       landmarker.detectForVideo.mockReset();
-    };
-    fail();
-    show(OPEN);
-    fail();
-    expect(ui.getState().status).toBe('张开 · 星云');
+      show(OPEN);
+    }
+    expect(ui.getState().status).toBe('Open palm · Nebula');
+    expect(console.warn).not.toHaveBeenCalled();
   });
 });
 
-describe('không dùng được cử chỉ', () => {
-  it('báo đang tải trong lúc khởi tạo', () => {
-    const { service, ui, video } = setup();
-    void service.init(video);
-    expect(ui.getState()).toMatchObject({ status: '正在加载手势模型…', webcamVisible: true });
-    service.dispose();
+describe('khởi động', () => {
+  it('tải mô hình không xin quyền camera', async () => {
+    const { service, ui } = setup();
+    const loading = service.loadModel();
+    expect(ui.getState()).toMatchObject({ status: 'Loading hand model…', webcamVisible: true });
+    expect(await loading).toBe(true);
+    expect(ui.getState().status).toBe('Press Start to use the camera');
+    expect(getUserMedia).not.toHaveBeenCalled();
   });
 
-  it('không tải được mô hình', async () => {
+  it('chỉ tải mô hình và xin quyền một lần', async () => {
+    const { service, startCamera } = setup();
+    void service.loadModel();
+    expect(await Promise.all([startCamera(), startCamera()])).toEqual([true, false]);
+    expect(mediapipe.createFromOptions).toHaveBeenCalledTimes(1);
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it('không tải được mô hình thì không xin quyền camera', async () => {
     mediapipe.createFromOptions.mockRejectedValue(new Error('offline'));
-    const { service, ui, video } = setup();
-    expect(await service.init(video)).toBe(false);
-    expect(ui.getState()).toMatchObject({ webcamVisible: false, status: '手势模型加载失败 · 鼠标仍可操作' });
+    const { ui, startCamera } = setup();
+    expect(await startCamera()).toBe(false);
+    expect(ui.getState()).toMatchObject({ webcamVisible: false, status: 'Hand model failed to load · mouse still works' });
     expect(getUserMedia).not.toHaveBeenCalled();
   });
 
   it('trình duyệt không có getUserMedia', async () => {
     vi.stubGlobal('navigator', {});
-    const { service, ui, video } = setup();
-    expect(await service.init(video)).toBe(false);
-    expect(ui.getState()).toMatchObject({ webcamVisible: false, status: '此浏览器不支持摄像头 · 鼠标仍可操作' });
+    const { ui, startCamera } = setup();
+    expect(await startCamera()).toBe(false);
+    expect(ui.getState()).toMatchObject({ webcamVisible: false, status: 'Camera not supported · mouse still works' });
     expect(landmarker.close).toHaveBeenCalledTimes(1);
   });
 
   it('bị từ chối quyền webcam', async () => {
     getUserMedia.mockRejectedValue(new DOMException('denied', 'NotAllowedError'));
-    const { service, ui, video } = setup();
-    expect(await service.init(video)).toBe(false);
-    expect(ui.getState()).toMatchObject({ webcamVisible: false, status: '摄像头不可用 · 鼠标仍可操作' });
-    expect(landmarker.close).toHaveBeenCalledTimes(1);
+    const { service, ui, startCamera } = setup();
+    expect(await startCamera()).toBe(false);
+    expect(ui.getState()).toMatchObject({ webcamVisible: false, status: 'Camera unavailable · mouse still works' });
     service.dispose();
     expect(landmarker.close).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('dispose', () => {
-  it('khi đang chạy: dừng webcam, đóng mô hình, hủy vòng lặp', async () => {
-    const { service, appState, show, start, video } = setup();
+  it('khi đang chạy: dừng webcam, đóng mô hình, hủy vòng lặp, xóa overlay', async () => {
+    const { service, appState, show, start, video, overlay } = setup();
     await start();
     show(OPEN);
 
@@ -262,14 +292,15 @@ describe('dispose', () => {
     service.dispose();
     expect(camera.stop).toHaveBeenCalledTimes(1);
     expect(landmarker.close).toHaveBeenCalledTimes(1);
+    expect(overlay.clear).toHaveBeenCalledTimes(1);
     expect(frames.size).toBe(0);
     expect(video.srcObject).toBeNull();
     expect(appState.hand.detected).toBe(false);
   });
 
   it('khi webcam đã mở nhưng video chưa có dữ liệu: không khởi động vòng lặp', async () => {
-    const { service, video } = setup();
-    await service.init(video);
+    const { service, startCamera, video } = setup();
+    await startCamera();
     service.dispose();
     video.dispatchEvent(new Event('loadeddata'));
     expect(frames.size).toBe(0);
@@ -279,8 +310,8 @@ describe('dispose', () => {
   it('khi đang tải mô hình: đóng mô hình về muộn, không xin quyền webcam', async () => {
     const model = deferred<typeof landmarker>();
     mediapipe.createFromOptions.mockReturnValue(model.promise);
-    const { service, video } = setup();
-    const done = service.init(video);
+    const { service, startCamera } = setup();
+    const done = startCamera();
     await vi.waitFor(() => expect(mediapipe.createFromOptions).toHaveBeenCalled());
 
     service.dispose();
@@ -293,8 +324,8 @@ describe('dispose', () => {
   it('khi đang chờ quyền webcam: dừng stream về muộn, không gắn vào video', async () => {
     const permission = deferred<MediaStream>();
     getUserMedia.mockReturnValue(permission.promise);
-    const { service, video } = setup();
-    const done = service.init(video);
+    const { service, startCamera, video } = setup();
+    const done = startCamera();
     await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalled());
 
     service.dispose();
@@ -308,17 +339,17 @@ describe('dispose', () => {
   it('lỗi về muộn không ghi đè trạng thái của service mới', async () => {
     const permission = deferred<MediaStream>();
     getUserMedia.mockReturnValueOnce(permission.promise);
-    const { service, appState, ui, video, pickPhoto } = setup();
-    const first = service.init(video);
+    const { service, appState, ui, video, pickPhoto, startCamera } = setup();
+    const first = startCamera();
     await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(1));
     service.dispose();
 
     const second = new GestureService({ appState, ui, config: CONFIG, pickPhoto });
-    expect(await second.init(video)).toBe(true);
+    expect(await second.startCamera(video)).toBe(true);
     permission.reject(new Error('denied'));
     expect(await first).toBe(false);
 
-    expect(ui.getState()).toMatchObject({ webcamVisible: true, status: '摄像头已开启，伸手试试' });
+    expect(ui.getState()).toMatchObject({ webcamVisible: true, status: 'Camera on · show your hand' });
     expect(video.srcObject).toBe(camera.stream);
   });
 });

@@ -8,6 +8,7 @@ export interface AppServices {
   uiStore: UiStore;
   controllerRef: RefObject<SceneController | null>;
   videoRef: RefObject<HTMLVideoElement | null>;
+  overlayRef: RefObject<HTMLCanvasElement | null>;
 }
 
 const AppServicesContext = createContext<AppServices | null>(null);

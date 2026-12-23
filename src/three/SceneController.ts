@@ -65,6 +65,10 @@ export class SceneController {
     return this.photos.pickRandom();
   }
 
+  pickAdjacentPhoto(step: -1 | 1): THREE.Object3D | null {
+    return this.photos.pickAdjacent(this.appState.focusTarget, step);
+  }
+
   async saveImage(): Promise<boolean> {
     if (this.disposed) return false;
     return saveImage(this.stage.composer, this.stage.renderer);

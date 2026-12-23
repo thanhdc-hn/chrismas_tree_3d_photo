@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { CONFIG } from '../config';
+import { useUiStore } from '../hooks/useUiStore';
 import { GestureService } from '../services/GestureService';
+import { HandOverlay } from '../services/HandOverlay';
 import { useAppServices } from '../state/AppServices';
 import { SceneController } from '../three/SceneController';
 
@@ -10,8 +12,10 @@ interface CanvasHostProps {
 }
 
 export function CanvasHost({ demo, forcedQuality }: CanvasHostProps) {
-  const { appState, uiStore, controllerRef, videoRef } = useAppServices();
+  const { appState, uiStore, controllerRef, videoRef, overlayRef } = useAppServices();
+  const cameraAllowed = useUiStore((s) => s.cameraAllowed);
   const containerRef = useRef<HTMLDivElement>(null);
+  const gesturesRef = useRef<GestureService>(null);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -33,23 +37,30 @@ export function CanvasHost({ demo, forcedQuality }: CanvasHostProps) {
     controllerRef.current = controller;
     uiStore.patch({ loaderVisible: false });
 
-    let gestures: GestureService | null = null;
-    if (!demo && videoRef.current) {
-      gestures = new GestureService({
+    if (!demo) {
+      gesturesRef.current = new GestureService({
         appState,
         ui: uiStore,
         config: CONFIG,
         pickPhoto: () => controller.pickRandomPhoto(),
       });
-      void gestures.init(videoRef.current);
+      void gesturesRef.current.loadModel();
     }
 
     return () => {
-      gestures?.dispose();
+      gesturesRef.current?.dispose();
+      gesturesRef.current = null;
       controller.dispose();
       controllerRef.current = null;
     };
-  }, [appState, uiStore, controllerRef, videoRef, demo, forcedQuality]);
+  }, [appState, uiStore, controllerRef, demo, forcedQuality]);
+
+  // Separate effect, so allowing the camera does not rebuild the scene
+  useEffect(() => {
+    if (!cameraAllowed || !videoRef.current) return;
+    const overlay = overlayRef.current && new HandOverlay(overlayRef.current);
+    void gesturesRef.current?.startCamera(videoRef.current, overlay);
+  }, [cameraAllowed, videoRef, overlayRef]);
 
   return <div id="canvas-container" ref={containerRef} />;
 }

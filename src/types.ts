@@ -13,15 +13,22 @@ export interface AppState {
   userControllingCamera: boolean;
 }
 
-export interface GestureThresholds {
-  /** Below this is a fist. */
-  fistExtensionRatio: number;
-  /** Above this is an open hand. */
-  openExtensionRatio: number;
-  /** Below this is a pinch. */
+export interface HandShapeThresholds {
+  /** A finger is extended when its tip is this many times farther from the wrist than its middle joint. */
+  fingerExtendedRatio: number;
+  /** Thumb-to-index distance below this is a pinch. */
   pinchRatio: number;
+  /** Index reach required for a pinch, which rules out fists. */
+  pinchMinReach: number;
   /** Smaller hands are ignored. */
   minHandSize: number;
+}
+
+export interface GestureConfig extends HandShapeThresholds {
+  /** How long a shape must be held before it counts, in ms. */
+  holdMs: number;
+  /** Losing the hand for this long does not interrupt a hold, in ms. */
+  gapMs: number;
 }
 
 export interface QualityPreset {
@@ -38,7 +45,7 @@ export interface Config {
   camera: { z: number; minDistance: number; maxDistance: number };
   photos: { maxCount: number; loops: number; placeholderCount: number };
   preload: { manifest: string; fallbackImages: string[] };
-  gestures: GestureThresholds;
+  gestures: GestureConfig;
 }
 
 /** Config with a quality tier applied. */

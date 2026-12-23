@@ -45,9 +45,12 @@ export const CONFIG: Config = {
   },
 
   gestures: {
-    fistExtensionRatio: 1.5,
-    openExtensionRatio: 1.7,
+    // Real hands measure 1.22+ when extended and at most 0.82 when curled
+    fingerExtendedRatio: 1.05,
     pinchRatio: 0.35,
+    pinchMinReach: 1.1,
     minHandSize: 0.02,
+    holdMs: 180,
+    gapMs: 100,
   },
 };

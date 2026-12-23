@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { parseManifest } from '../core/manifest';
+import { cycleIndex } from '../core/cycle';
 import { computePhotoPositions } from '../core/photoLayout';
 import { selectUploadFiles } from '../core/uploads';
 import type { SceneContext } from './context';
@@ -37,6 +38,13 @@ export class PhotoManager {
   pickRandom(): THREE.Object3D | null {
     if (!this.photos.length) return null;
     return this.photos[Math.floor(Math.random() * this.photos.length)].particle.mesh;
+  }
+
+  /** The next or previous photo, or a random one when `current` is not a photo. */
+  pickAdjacent(current: THREE.Object3D | null, step: -1 | 1): THREE.Object3D | null {
+    const index = this.photos.findIndex(({ particle }) => particle.mesh === current);
+    if (index < 0) return this.pickRandom();
+    return this.photos[cycleIndex(index, step, this.photos.length)].particle.mesh;
   }
 
   async loadInitialPhotos(): Promise<void> {

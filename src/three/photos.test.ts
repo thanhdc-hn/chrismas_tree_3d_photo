@@ -122,6 +122,19 @@ describe('PhotoManager', () => {
     expect(manager.count()).toBe(1);
   });
 
+  it('pickAdjacent đi lần lượt theo vòng, không có ảnh hiện tại thì chọn ngẫu nhiên', () => {
+    const ctx = createContext();
+    const manager = new PhotoManager(ctx);
+    expect(manager.pickAdjacent(null, 1)).toBeNull();
+
+    for (let i = 0; i < 3; i++) manager.addTexture(fakeTexture().texture);
+    const [a, b, c] = ctx.particles.map((p) => p.mesh);
+    expect(manager.pickAdjacent(a, 1)).toBe(b);
+    expect(manager.pickAdjacent(c, 1)).toBe(a);
+    expect(manager.pickAdjacent(a, -1)).toBe(c);
+    expect([a, b, c]).toContain(manager.pickAdjacent(new THREE.Object3D(), 1));
+  });
+
   describe('loadInitialPhotos', () => {
     const stubManifest = (fetchImpl: () => Promise<unknown>) => vi.stubGlobal('fetch', vi.fn(fetchImpl));
     const settle = async (ok: boolean, expected: number) => {

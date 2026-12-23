@@ -25,7 +25,10 @@ export function OnboardingDialog() {
           ))}
         </ul>
         <p className="onboarding-note">
-          No camera? Drag to rotate, scroll to zoom, and press <kbd>T</kbd> / <kbd>S</kbd> to switch shapes.
+          Start turns on your camera. The video never leaves your browser.
+          <br />
+          No camera? Drag, scroll, and press <kbd>T</kbd> <kbd>S</kbd> to switch shapes or <kbd>P</kbd>{' '}
+          <kbd>←</kbd> <kbd>→</kbd> to view photos.
         </p>
         <button
           className="upload-btn onboarding-start"

@@ -13,7 +13,8 @@ vi.mock('./three/SceneController', () => ({
   SceneController: class {
     canvas = document.createElement('canvas');
     photos = { addFiles: vi.fn() };
-    pickRandomPhoto = vi.fn(() => null);
+    pickRandomPhoto = vi.fn((): any => 'random');
+    pickAdjacentPhoto = vi.fn((step: number): any => (step > 0 ? 'next' : 'previous'));
     saveImage = vi.fn(async () => true);
     dispose = vi.fn(() => this.canvas.remove());
     constructor(
@@ -28,13 +29,16 @@ vi.mock('./three/SceneController', () => ({
 }));
 vi.mock('./services/GestureService', () => ({
   GestureService: class {
-    init = vi.fn(async () => true);
+    loadModel = vi.fn(async () => true);
+    startCamera = vi.fn(async () => true);
     dispose = vi.fn();
     constructor(readonly deps: any) {
       mocks.gestures.push(this);
     }
   },
 }));
+
+vi.mock('./services/HandOverlay', () => ({ HandOverlay: class {} }));
 
 const SEEN_KEY = 'grand-luxury-tree:onboarded';
 const setUrl = (query: string) => window.history.replaceState(null, '', `/${query}`);
@@ -60,6 +64,7 @@ afterEach(() => {
 
 describe('vòng đời', () => {
   it('StrictMode chỉ để lại một scene, một canvas và một GestureService', () => {
+    localStorage.setItem(SEEN_KEY, '1');
     const { unmount } = render(
       <StrictMode>
         <App />
@@ -68,8 +73,9 @@ describe('vòng đời', () => {
     expect(mocks.controllers).toHaveLength(2);
     expect(live(mocks.controllers)).toHaveLength(1);
     expect(live(mocks.gestures)).toHaveLength(1);
-    expect(document.querySelectorAll('canvas')).toHaveLength(1);
-    expect(live(mocks.gestures)[0].init).toHaveBeenCalledWith(byId('webcam'));
+    expect(document.querySelectorAll('#canvas-container canvas')).toHaveLength(1);
+    expect(live(mocks.gestures)[0].startCamera).toHaveBeenCalledTimes(1);
+    expect(live(mocks.gestures)[0].startCamera.mock.calls[0][0]).toBe(byId('webcam'));
 
     unmount();
     expect(live(mocks.controllers)).toHaveLength(0);
@@ -185,6 +191,55 @@ describe('Onboarding', () => {
     expect(isOpen()).toBe(true);
     fireEvent.click(screen.getByText('Start'));
     expect(isOpen()).toBe(false);
+  });
+});
+
+describe('quyền camera', () => {
+  const service = () => live(mocks.gestures)[0];
+
+  it.each([
+    ['Start', () => fireEvent.click(screen.getByText('Start'))],
+    ['Escape', () => press('Escape')],
+  ])('lần đầu chỉ tải mô hình, đóng hướng dẫn bằng %s mới mở camera', (_name, dismiss) => {
+    render(<App />);
+    expect(service().loadModel).toHaveBeenCalledTimes(1);
+    expect(service().startCamera).not.toHaveBeenCalled();
+    dismiss();
+    expect(service().startCamera).toHaveBeenCalledTimes(1);
+    expect(mocks.controllers).toHaveLength(1);
+  });
+
+  it('người dùng cũ: mở camera ngay, mở lại hướng dẫn không ảnh hưởng', () => {
+    localStorage.setItem(SEEN_KEY, '1');
+    render(<App />);
+    expect(service().startCamera).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText('Controls'));
+    fireEvent.click(screen.getByText('Start'));
+    expect(service().startCamera).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('xem ảnh bằng bàn phím', () => {
+  it('P mở và đóng ảnh, mũi tên chuyển ảnh', () => {
+    render(<App />);
+    press('ArrowRight');
+    expect(appState().mode).toBe('TREE');
+    press('p');
+    expect(appState()).toMatchObject({ mode: 'FOCUS', focusTarget: 'random' });
+    press('ArrowRight');
+    expect(appState().focusTarget).toBe('next');
+    press('ArrowLeft');
+    expect(appState()).toMatchObject({ mode: 'FOCUS', focusTarget: 'previous' });
+    press('P');
+    expect(appState()).toMatchObject({ mode: 'TREE', focusTarget: null });
+  });
+
+  it('chưa có ảnh thì bỏ qua P', () => {
+    render(<App />);
+    mocks.controllers[0].pickRandomPhoto.mockReturnValue(null);
+    press('s');
+    press('p');
+    expect(appState()).toMatchObject({ mode: 'SCATTER', focusTarget: null });
   });
 });
 

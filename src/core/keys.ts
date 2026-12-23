@@ -22,10 +22,7 @@ export function reduceKey<F>(
   e: KeyEventLike,
   demoActive: boolean,
 ): ShortcutState<F> {
-  if (e.targetIsInput) return state;
-  // Leave browser shortcuts such as Ctrl+S alone
-  if (e.ctrlKey || e.metaKey || e.altKey) return state;
-  if (demoActive) return state;
+  if (isIgnored(e, demoActive)) return state;
 
   switch (e.key.toLowerCase()) {
     case 'escape':
@@ -41,4 +38,21 @@ export function reduceKey<F>(
     default:
       return state;
   }
+}
+
+export type PhotoCommand = 'toggle' | 'next' | 'previous';
+
+/** Kept apart from reduceKey because choosing a photo needs the scene. */
+export function photoCommand(mode: Mode, e: KeyEventLike, demoActive: boolean): PhotoCommand | null {
+  if (isIgnored(e, demoActive)) return null;
+  if (e.key.toLowerCase() === 'p') return 'toggle';
+  if (mode !== 'FOCUS') return null;
+  if (e.key === 'ArrowRight') return 'next';
+  if (e.key === 'ArrowLeft') return 'previous';
+  return null;
+}
+
+function isIgnored(e: KeyEventLike, demoActive: boolean): boolean {
+  // Leave browser shortcuts such as Ctrl+S alone
+  return demoActive || e.targetIsInput || e.ctrlKey || e.metaKey || e.altKey;
 }

@@ -168,7 +168,7 @@ Hướng tiếp cận: giữ nguyên logic Three.js dạng imperative (scene, c�
 #### Acceptance Criteria
 
 1. THE App SHALL giữ nguyên giao diện CSS hiện tại (phông Cinzel, bố cục, hiệu ứng) sau khi chuyển sang CSS của dự án Vite.
-2. THE App SHALL giữ nguyên thẻ `title`, `description`, `theme-color`, Open Graph và Twitter trong `index.html`, riêng `og:url` và `og:image` SHALL dùng URL của trang Netlify.
+2. THE App SHALL giữ nguyên thẻ `title`, `description`, `theme-color`, Open Graph và Twitter trong `index.html`, nội dung dịch sang tiếng Anh, riêng `og:url` và `og:image` SHALL dùng URL của trang Netlify.
 3. THE App SHALL nạp phông Cinzel như bản hiện tại.
 4. THE App SHALL phát hành `assets/og-image.png` ở đường dẫn công khai mà thẻ Open Graph tham chiếu.
 

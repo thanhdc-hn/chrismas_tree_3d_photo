@@ -48,7 +48,7 @@ export function UILayer() {
         <p className="hint-text">
           Drag to rotate · Scroll to zoom
           <br />
-          H hide UI · T tree · S scatter · D debug
+          H hide UI · T tree · S scatter · P photo · D debug
         </p>
       </div>
     </div>

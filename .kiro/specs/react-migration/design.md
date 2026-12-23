@@ -372,14 +372,14 @@ export type ParticleType = 'BOX' | 'GOLD_BOX' | 'GOLD_SPHERE' | 'RED' | 'CANE' |
 | Ảnh dự phòng cũng thất bại | Tạo `placeholderCount` ảnh giữ chỗ. |
 | Chọn tệp vượt `maxCount` | `selectUploadFiles` cắt bớt, ghi `console.warn`. Input được reset `value = ''` trước mọi lần thoát sớm. |
 | MediaPipe tải lỗi, không có `getUserMedia`, từ chối quyền | `GestureService.init` trả `false`, ẩn webcam, đặt thông báo, cây vẫn chạy. |
-| `detectForVideo` lỗi liên tiếp 30 khung | Thông báo "手势识别异常 · 鼠标仍可操作" (giữ nguyên chuỗi gốc) và tiếp tục thử. |
+| `detectForVideo` lỗi liên tiếp 30 khung | Thông báo "Hand tracking error · mouse still works" và tiếp tục thử. |
 | `localStorage` ném lỗi | Bọc try/catch, coi như chưa xem hướng dẫn. |
 | `saveImage` trả `false` hoặc ném lỗi | `SaveButton` hiển thị "Failed", sau 1600 ms khôi phục. |
 | Unmount khi tác vụ bất đồng bộ đang chạy | Cờ `disposed` trong `SceneController`, `GestureService`, `PhotoManager`. Texture đến muộn bị `dispose()` thay vì thêm vào scene. |
 | React StrictMode mount-unmount-mount | Cleanup đầy đủ trong `dispose()`; mount thứ hai tạo instance mới độc lập. |
 | Mất WebGL context | Giữ hành vi cũ (không xử lý đặc biệt). |
 
-Chuỗi hiển thị (tiếng Trung, tiêu đề, nhãn nút) được giữ nguyên từ bản gốc để đạt tương đương giao diện.
+Bố cục và kiểu dáng giữ như bản gốc; chữ hiển thị tiếng Trung và metadata được dịch sang tiếng Anh.
 
 ## Testing Strategy
 

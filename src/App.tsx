@@ -19,13 +19,19 @@ function readUrlOptions(): { demo: boolean; forcedQuality: string | null } {
 export function App() {
   const [{ demo, forcedQuality }] = useState(readUrlOptions);
   const [appState] = useState(createAppState);
-  const [uiStore] = useState(() =>
-    createUiStore({ uiHidden: demo, onboardingOpen: !demo && !hasSeenOnboarding() }),
-  );
+  const [uiStore] = useState(() => {
+    const seen = hasSeenOnboarding();
+    return createUiStore({
+      uiHidden: demo,
+      onboardingOpen: !demo && !seen,
+      cameraAllowed: !demo && seen,
+    });
+  });
   const controllerRef = useRef<SceneController>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const overlayRef = useRef<HTMLCanvasElement>(null);
   const services = useMemo(
-    () => ({ appState, uiStore, controllerRef, videoRef }),
+    () => ({ appState, uiStore, controllerRef, videoRef, overlayRef }),
     [appState, uiStore],
   );
 

@@ -178,7 +178,7 @@ Chuyển dự án sang Vite + React + TypeScript. Logic Three.js được giữ 
 - [ ] 8. Checkpoint - Kiểm tra giao diện và vòng đời
   - Chạy `npm test` và `npm run build`. Để so sánh với bản cũ, tạo git worktree riêng ở commit `d5e6ebf` và chạy bằng máy chủ tĩnh. Kiểm tra thủ công trên dev server (kéo chuột, cuộn, T/S/H/D, chọn ảnh, Save Image, `?demo=1`, `?quality=low`). Hỏi người dùng nếu có thắc mắc.
 
-- [ ] 9. Build, triển khai và dọn dẹp
+- [ ] 9. Build, triển khai và dọn dẹp (để sau, chờ chủ dự án yêu cầu)
   - [ ] 9.1 Cấu hình Netlify
     - Tạo `netlify.toml`: `command = "npm test && npm run build"`, `publish = "dist"`, `NODE_VERSION = "22"`; không thêm redirect SPA
     - Xóa `.github/workflows/deploy-pages.yml`

@@ -6,6 +6,8 @@ export interface UiState {
   onboardingOpen: boolean;
   loaderVisible: boolean;
   webcamVisible: boolean;
+  /** False until the guide is dismissed, so the permission prompt never comes first. */
+  cameraAllowed: boolean;
 }
 
 export interface UiStore {
@@ -25,6 +27,7 @@ export function createUiStore(initial: Partial<UiState> = {}): UiStore {
     onboardingOpen: false,
     loaderVisible: true,
     webcamVisible: true,
+    cameraAllowed: false,
     ...initial,
   };
   const listeners = new Set<() => void>();

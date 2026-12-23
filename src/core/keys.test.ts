@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { reduceKey, type KeyEventLike, type ShortcutState } from './keys';
+import { photoCommand, reduceKey, type KeyEventLike, type ShortcutState } from './keys';
 
 const state: fc.Arbitrary<ShortcutState<string>> = fc.record({
   mode: fc.constantFrom('TREE', 'SCATTER', 'FOCUS'),
@@ -89,5 +89,28 @@ describe('reduceKey', () => {
       ),
       { numRuns: 100 },
     );
+  });
+});
+
+describe('photoCommand', () => {
+  it.each([
+    ['p', 'TREE', 'toggle'],
+    ['P', 'FOCUS', 'toggle'],
+    ['ArrowRight', 'FOCUS', 'next'],
+    ['ArrowLeft', 'FOCUS', 'previous'],
+    ['ArrowRight', 'TREE', null],
+    ['ArrowLeft', 'SCATTER', null],
+    ['x', 'FOCUS', null],
+  ] as const)('%s khi ở %s → %s', (key, mode, command) => {
+    expect(photoCommand(mode, press(key), false)).toBe(command);
+  });
+
+  it('bỏ qua phím theo cùng quy tắc với các phím tắt khác', () => {
+    for (const key of ['p', 'ArrowRight']) {
+      for (const flag of ['ctrlKey', 'metaKey', 'altKey', 'targetIsInput']) {
+        expect(photoCommand('FOCUS', press(key, { [flag]: true }), false)).toBeNull();
+      }
+      expect(photoCommand('FOCUS', press(key), true)).toBeNull();
+    }
   });
 });
