@@ -124,7 +124,7 @@ Chuyển dự án sang Vite + React + TypeScript. Logic Three.js được giữ 
     - Bắt đầu vòng lặp trước khi tải mô hình cử chỉ
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.6, 2.7, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 4.1, 4.2, 4.3, 10.4_
 
-- [ ] 6. Cài đặt `GestureService`
+- [x] 6. Cài đặt `GestureService`
   - Chuyển `js/gestures.js` sang `src/services/GestureService.ts`, nhận `video` và `uiStore`, dùng `classifyHand`
   - Giữ `requestAnimationFrame` ở đầu vòng dự đoán và ngưỡng `ERROR_LIMIT = 30`
   - Thất bại thì ẩn webcam, đặt thông báo; `dispose()` dừng track, đóng `handLandmarker`, hủy rAF và xử lý trường hợp dispose khi `init` còn đang chờ

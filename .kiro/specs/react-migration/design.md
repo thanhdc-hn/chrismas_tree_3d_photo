@@ -251,7 +251,7 @@ export class GestureService {
 - Gọi `classifyHand` rồi áp kết quả lên `appState` (FIST thành TREE, PINCH thành FOCUS với `pickPhoto()` nếu chưa ở FOCUS, OPEN thành SCATTER).
 - Giữ `rAF` ở đầu `predictWebcam`, bọc `detectForVideo` bằng try/catch và ngưỡng `ERROR_LIMIT = 30` như cũ.
 - Dùng cờ `disposed`. Nếu `dispose()` được gọi khi `init` còn đang chờ (StrictMode), `init` phải dừng stream vừa lấy được và không khởi động vòng dự đoán.
-- Dùng `import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision'` từ npm. Gói 0.10.3 không khai báo kiểu trong `exports`, nên `tsconfig.json` cần `paths` trỏ `@mediapipe/tasks-vision` tới `./node_modules/@mediapipe/tasks-vision/vision.d.ts`. `WASM_PATH` và `MODEL_PATH` giữ nguyên (CDN jsDelivr và Google Storage), vì đây là tệp tài nguyên. Phiên bản trong `WASM_PATH` phải luôn trùng phiên bản gói npm; khi nâng cấp thì đổi cả hai.
+- Nạp gói npm bằng `await import('@mediapipe/tasks-vision')` trong `init`, để MediaPipe nằm ở chunk riêng và chế độ demo không phải tải. Gói 0.10.3 không khai báo kiểu trong `exports`, nên `tsconfig.json` cần `paths` trỏ `@mediapipe/tasks-vision` tới `./node_modules/@mediapipe/tasks-vision/vision.d.ts`. `WASM_PATH` và `MODEL_PATH` giữ nguyên (CDN jsDelivr và Google Storage), vì đây là tệp tài nguyên. Phiên bản trong `WASM_PATH` phải luôn trùng phiên bản gói npm; khi nâng cấp thì đổi cả hai.
 
 ### Stores
 
