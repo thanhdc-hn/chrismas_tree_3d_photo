@@ -13,18 +13,31 @@ import { AppServicesProvider } from './state/AppServices';
 import { createUiStore } from './state/uiStore';
 import type { SceneController } from './three/SceneController';
 
-function readUrlOptions(): { demo: boolean; forcedQuality: string | null } {
+interface UrlOptions {
+  demo: boolean;
+  debug: boolean;
+  forcedQuality: string | null;
+  forcedDelegate: string | null;
+}
+
+function readUrlOptions(): UrlOptions {
   const params = new URLSearchParams(window.location.search);
-  return { demo: params.get('demo') === '1', forcedQuality: params.get('quality') };
+  return {
+    demo: params.get('demo') === '1',
+    debug: params.get('debug') === '1',
+    forcedQuality: params.get('quality'),
+    forcedDelegate: params.get('delegate'),
+  };
 }
 
 export function App() {
-  const [{ demo, forcedQuality }] = useState(readUrlOptions);
+  const [{ demo, debug, forcedQuality, forcedDelegate }] = useState(readUrlOptions);
   const [appState] = useState(createAppState);
   const [uiStore] = useState(() => {
     const seen = hasSeenOnboarding();
     return createUiStore({
       uiHidden: demo,
+      debugVisible: debug,
       onboardingOpen: !demo && !seen,
       cameraAllowed: !demo && seen,
     });
@@ -42,7 +55,7 @@ export function App() {
     <AppServicesProvider value={services}>
       <KeyboardShortcuts demo={demo} />
       <Loader />
-      <CanvasHost demo={demo} forcedQuality={forcedQuality} />
+      <CanvasHost demo={demo} forcedQuality={forcedQuality} forcedDelegate={forcedDelegate} />
       <UILayer />
       <CountdownOverlay />
       <OnboardingDialog />

@@ -3,6 +3,7 @@ import type { HandLandmarker } from '@mediapipe/tasks-vision';
 import type { Object3D } from 'three';
 import type { Landmarks } from '../core/handShape';
 import { INITIAL_HAND_STATE, interpretHands, type HandAction, type HandState } from '../core/interpretHands';
+import type { Delegate } from '../core/platform';
 import { addWaveSpin } from '../core/spin';
 import type { UiStore } from '../state/uiStore';
 import type { AppState, Config, Mode } from '../types';
@@ -31,6 +32,7 @@ export interface GestureDeps {
   appState: AppState;
   ui: UiStore;
   config: Config;
+  delegate: Delegate;
   pickPhoto: () => Object3D | null;
   pickAdjacentPhoto: (step: -1 | 1) => Object3D | null;
   camera: { readonly cameraDistance: number; zoomTo: (distance: number) => void };
@@ -49,10 +51,15 @@ export class GestureService {
   private notice = { text: '', until: 0 };
   private lastVideoTime = -1;
   private consecutiveErrors = 0;
+  private delegate: Delegate;
+  /** Average detection time in ms, for the debug line. */
+  private detectMs = 0;
   private rafId = 0;
   private disposed = false;
 
-  constructor(private readonly deps: GestureDeps) {}
+  constructor(private readonly deps: GestureDeps) {
+    this.delegate = deps.delegate;
+  }
 
   /** Needs no permission, so it can run while the guide is still open. */
   loadModel(): Promise<boolean> {
@@ -111,7 +118,12 @@ export class GestureService {
     if (this.disposed) return false;
     this.deps.ui.setStatus('Loading hand model…');
     try {
-      const landmarker = await loadLandmarker();
+      const landmarker = await loadLandmarker(this.delegate).catch((err: unknown) => {
+        if (this.delegate === 'CPU' || this.disposed) throw err;
+        console.warn('[tree] Không dùng được GPU cho mô hình bàn tay, chuyển sang CPU', err);
+        this.delegate = 'CPU';
+        return loadLandmarker('CPU');
+      });
       if (this.disposed) {
         landmarker.close();
         return false;
@@ -129,7 +141,7 @@ export class GestureService {
     if (this.disposed) return false;
     console.warn(`[tree] Không dùng được cử chỉ (${message}); vẫn điều khiển được bằng chuột và bàn phím`, err ?? '');
     this.releaseResources();
-    this.deps.ui.patch({ webcamVisible: false, status: message });
+    this.deps.ui.patch({ webcamVisible: false, status: message, debug: err ? String(err) : '—' });
     return false;
   }
 
@@ -150,13 +162,15 @@ export class GestureService {
 
     try {
       const now = performance.now();
-      this.apply(this.landmarker.detectForVideo(this.video, now).landmarks ?? [], this.video, now);
+      const landmarks = this.landmarker.detectForVideo(this.video, now).landmarks ?? [];
+      this.detectMs += (performance.now() - now - this.detectMs) * 0.1;
+      this.apply(landmarks, this.video, now);
       this.consecutiveErrors = 0;
     } catch (err) {
       if (++this.consecutiveErrors === ERROR_LIMIT) {
         console.warn(`[tree] Nhận diện cử chỉ lỗi ${ERROR_LIMIT} khung hình liên tiếp`, err);
         this.overlay?.clear();
-        this.deps.ui.setStatus('Hand tracking error · mouse still works');
+        this.deps.ui.patch({ status: 'Hand tracking error · mouse still works', debug: String(err) });
       }
     }
   };
@@ -181,15 +195,16 @@ export class GestureService {
     this.overlay?.draw(landmarks, hand, progress, video);
 
     appState.hand.detected = hand !== null;
+    const engine = `${this.delegate} ${this.detectMs.toFixed(0)} ms`;
     const notice = now < this.notice.until ? this.notice.text : null;
     if (hand) {
       appState.hand.y = hand.y;
       ui.patch({
         status: notice ?? MODE_LABEL[appState.mode],
-        debug: `${hand.shape} · size ${hand.size.toFixed(2)} · pinch ${hand.pinch.toFixed(2)} · reach ${hand.reach.toFixed(2)}`,
+        debug: `${engine} · ${hand.shape} · size ${hand.size.toFixed(2)} · pinch ${hand.pinch.toFixed(2)} · reach ${hand.reach.toFixed(2)}`,
       });
     } else if (!landmarks.length) {
-      ui.patch({ status: notice ?? 'No hand detected', debug: '—' });
+      ui.patch({ status: notice ?? 'No hand detected', debug: engine });
     }
   }
 
@@ -245,14 +260,15 @@ export class GestureService {
   }
 }
 
-async function loadLandmarker(): Promise<HandLandmarker> {
+async function loadLandmarker(delegate: Delegate): Promise<HandLandmarker> {
   // Loaded on demand to keep the initial bundle small
   const { FilesetResolver, HandLandmarker } = await import('@mediapipe/tasks-vision');
   const vision = await FilesetResolver.forVisionTasks(WASM_PATH);
   return HandLandmarker.createFromOptions(vision, {
-    baseOptions: { modelAssetPath: MODEL_PATH, delegate: 'GPU' },
+    baseOptions: { modelAssetPath: MODEL_PATH, delegate },
     runningMode: 'VIDEO',
-    numHands: 2,
+    // With two, MediaPipe searches for the missing hand on every frame, which is too slow on a CPU
+    numHands: delegate === 'CPU' ? 1 : 2,
   });
 }
 

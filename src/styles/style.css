@@ -189,6 +189,27 @@ input[type='file'] {
     text-overflow: ellipsis;
 }
 
+/* Without a camera, only the reason is left */
+#webcam-wrapper.message-only {
+    width: auto;
+    height: auto;
+    max-width: 280px;
+    background: none;
+    border: none;
+    box-shadow: none;
+}
+
+.message-only #webcam,
+.message-only #hand-overlay {
+    display: none;
+}
+
+.message-only #status-info,
+.message-only #debug-info {
+    position: static;
+    white-space: normal;
+}
+
 /* ============ Shortcut states ============ */
 /* visibility:hidden also removes the buttons from the Tab order; it is delayed to let the fade finish */
 .ui-hidden-all #ui-layer,

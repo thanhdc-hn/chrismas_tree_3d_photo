@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { CONFIG } from '../config';
+import { chooseDelegate } from '../core/platform';
 import { useUiStore } from '../hooks/useUiStore';
 import { CaptureController } from '../services/CaptureController';
 import { GestureService } from '../services/GestureService';
@@ -10,9 +11,10 @@ import { SceneController } from '../three/SceneController';
 interface CanvasHostProps {
   demo: boolean;
   forcedQuality: string | null;
+  forcedDelegate: string | null;
 }
 
-export function CanvasHost({ demo, forcedQuality }: CanvasHostProps) {
+export function CanvasHost({ demo, forcedQuality, forcedDelegate }: CanvasHostProps) {
   const { appState, uiStore, controllerRef, captureRef, videoRef, overlayRef } = useAppServices();
   const cameraAllowed = useUiStore((s) => s.cameraAllowed);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -53,6 +55,7 @@ export function CanvasHost({ demo, forcedQuality }: CanvasHostProps) {
         appState,
         ui: uiStore,
         config: CONFIG,
+        delegate: chooseDelegate(forcedDelegate, navigator),
         pickPhoto: () => controller.pickRandomPhoto(),
         pickAdjacentPhoto: (step) => controller.pickAdjacentPhoto(step),
         camera: controller,
@@ -68,7 +71,7 @@ export function CanvasHost({ demo, forcedQuality }: CanvasHostProps) {
       controller.dispose();
       controllerRef.current = null;
     };
-  }, [appState, uiStore, controllerRef, captureRef, demo, forcedQuality]);
+  }, [appState, uiStore, controllerRef, captureRef, demo, forcedQuality, forcedDelegate]);
 
   // Separate effect, so allowing the camera does not rebuild the scene
   useEffect(() => {

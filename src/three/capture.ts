@@ -1,5 +1,6 @@
 import type { WebGLRenderer } from 'three';
 import type { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { isIOS } from '../core/platform';
 import { createCanvas2D } from './utils';
 
 const TITLE = 'Merry Christmas';
@@ -21,7 +22,7 @@ export async function saveImage(composer: EffectComposer, renderer: WebGLRendere
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
 
   // iOS Safari ignores the download attribute, so open a tab to save from
-  const saved = isIOS()
+  const saved = isIOS(navigator)
     ? window.open(url, '_blank') !== null // null when the popup is blocked
     : clickDownload(url, `christmas-tree-${stamp}.png`);
 
@@ -36,12 +37,6 @@ function clickDownload(url: string, filename: string): true {
   link.href = url;
   link.click();
   return true;
-}
-
-function isIOS(): boolean {
-  // iPadOS 13+ reports itself as a Mac
-  const ua = navigator.userAgent;
-  return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }
 
 function drawTitle(ctx: CanvasRenderingContext2D, width: number, height: number): void {

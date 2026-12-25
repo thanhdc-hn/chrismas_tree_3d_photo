@@ -66,7 +66,7 @@ function setup() {
   const pickAdjacentPhoto = vi.fn((_step: -1 | 1) => new Object3D());
   const camera = { cameraDistance: 50, zoomTo: vi.fn() };
   const capture = { locked: false, startCountdown: vi.fn() };
-  const deps = { appState, ui, config: CONFIG, pickPhoto, pickAdjacentPhoto, camera, capture };
+  const deps = { appState, ui, config: CONFIG, delegate: 'GPU' as const, pickPhoto, pickAdjacentPhoto, camera, capture };
   const service = new GestureService(deps);
   const overlay = { draw: vi.fn(), clear: vi.fn() };
   const video = fakeVideo();
@@ -130,7 +130,7 @@ describe('cử chỉ', () => {
     show(OPEN);
     expect(appState).toMatchObject({ mode: 'SCATTER', focusTarget: null });
     expect(ui.getState().status).toBe('Open palm · Nebula');
-    expect(ui.getState().debug).toMatch(/^OPEN · size 0\.\d\d · pinch \d\.\d\d · reach \d\.\d\d$/);
+    expect(ui.getState().debug).toMatch(/^GPU 0 ms · OPEN · size 0\.\d\d · pinch \d\.\d\d · reach \d\.\d\d$/);
 
     show(PINCH);
     expect(appState.mode).toBe('FOCUS');
@@ -176,7 +176,7 @@ describe('cử chỉ', () => {
     expect(ui.getState()).toBe(before);
 
     show(null);
-    expect(ui.getState()).toMatchObject({ status: 'No hand detected', debug: '—' });
+    expect(ui.getState()).toMatchObject({ status: 'No hand detected', debug: 'GPU 0 ms' });
     expect(appState.mode).toBe('SCATTER');
   });
 
@@ -331,6 +331,17 @@ describe('khởi động', () => {
     expect(await startCamera()).toBe(false);
     expect(ui.getState()).toMatchObject({ webcamVisible: false, status: 'Hand model failed to load · mouse still works' });
     expect(getUserMedia).not.toHaveBeenCalled();
+  });
+
+  it('GPU hỏng thì thử lại bằng CPU', async () => {
+    mediapipe.createFromOptions.mockRejectedValueOnce(new Error('no GPU'));
+    const { service } = setup();
+    expect(await service.loadModel()).toBe(true);
+    const calls = mediapipe.createFromOptions.mock.calls.map(([, o]) => [o.baseOptions.delegate, o.numHands]);
+    expect(calls).toEqual([
+      ['GPU', 2],
+      ['CPU', 1],
+    ]);
   });
 
   it('trình duyệt không có getUserMedia', async () => {

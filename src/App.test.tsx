@@ -346,7 +346,8 @@ describe('khung webcam', () => {
     expect(byId('debug-info')?.textContent).toBe('size 0.2');
 
     act(() => ui().patch({ webcamVisible: false }));
-    expect(byId('webcam-wrapper')?.style.display).toBe('none');
+    expect(byId('webcam-wrapper')?.className).toBe('message-only');
+    expect(byId('status-info')?.textContent).toBe('Open palm · Nebula');
     expect(byId('webcam')).not.toBeNull();
   });
 });
@@ -363,6 +364,13 @@ describe('tham số URL', () => {
     press('s');
     expect(document.body.className).toBe('ui-hidden-all');
     expect(appState().mode).toBe('TREE');
+  });
+
+  it('debug=1 hiện số liệu, delegate được chuyển cho nhận diện tay', () => {
+    setUrl('?debug=1&delegate=cpu');
+    render(<App />);
+    expect(document.body.className).toBe('debug-visible');
+    expect(live(mocks.gestures)[0].deps.delegate).toBe('CPU');
   });
 
   it('chỉ demo=1 mới bật demo; quality được chuyển cho scene', () => {
