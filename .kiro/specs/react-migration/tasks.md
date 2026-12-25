@@ -178,17 +178,17 @@ Chuyển dự án sang Vite + React + TypeScript. Logic Three.js được giữ 
 - [ ] 8. Checkpoint - Kiểm tra giao diện và vòng đời
   - Chạy `npm test` và `npm run build`. Để so sánh với bản cũ, tạo git worktree riêng ở commit `d5e6ebf` và chạy bằng máy chủ tĩnh. Kiểm tra thủ công trên dev server (kéo chuột, cuộn, T/S/H/D, chọn ảnh, Save Image, `?demo=1`, `?quality=low`). Hỏi người dùng nếu có thắc mắc.
 
-- [ ] 9. Build, triển khai và dọn dẹp (để sau, chờ chủ dự án yêu cầu)
+- [ ] 9. Build, triển khai và dọn dẹp (còn 9.1, chờ chủ dự án yêu cầu)
   - [ ] 9.1 Cấu hình Netlify
     - Tạo `netlify.toml`: `command = "npm test && npm run build"`, `publish = "dist"`, `NODE_VERSION = "22"`; không thêm redirect SPA
     - Xóa `.github/workflows/deploy-pages.yml`
     - Chủ dự án kết nối repo `thanhdc-hn/chrismas_tree_3d_photo` với Netlify (nhánh `main`)
     - _Requirements: 12.1, 12.2, 12.3, 12.5_
-  - [ ] 9.2 Xóa mã cũ (chỉ sau khi Checkpoint 8 đạt)
+  - [x] 9.2 Xóa mã cũ (chỉ sau khi Checkpoint 8 đạt)
     - Kiểm tra `images/` ở gốc có ảnh cá nhân không được git theo dõi; nếu có thì chuyển sang `public/images/` trước khi xóa
     - Xóa `js/`, `css/`, `images/`, `assets/` ở thư mục gốc và quy tắc `images/*` cũ trong `.gitignore`; giữ `LICENSE`
     - _Requirements: 13.1, 13.3_
-  - [ ] 9.3 Cập nhật `README.md` và `README.en.md`
+  - [x] 9.3 Viết lại `README.md` bằng tiếng Anh, bỏ `README.en.md`
     - Hướng dẫn cài đặt, `npm run dev`, `npm run build`, `npm test`, đặt ảnh vào `public/images/` kèm `manifest.json`, và triển khai Netlify
     - Đổi lệnh clone sang `https://github.com/thanhdc-hn/chrismas_tree_3d_photo.git`, đường dẫn ảnh sang `public/assets/og-image.png`, và liên kết demo sang URL Netlify khi đã có; vẫn ghi nguồn dự án gốc
     - Cảnh báo: deploy thủ công từ máy cá nhân sẽ công khai ảnh trong `public/images/`

@@ -11,15 +11,10 @@ Thumbs.db
 # Node
 node_modules/
 
-# Personal photos — keep the folder, ignore its contents
-images/*
-!images/.gitkeep
-!images/manifest.example.json
-
 # Build output
 dist/
 
-# Personal photos (Vite public folder) — same rule as above
+# Personal photos — keep the folder, ignore its contents
 public/images/*
 !public/images/.gitkeep
 !public/images/manifest.example.json

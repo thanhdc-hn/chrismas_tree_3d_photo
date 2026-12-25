@@ -2,155 +2,122 @@
 
 # 🎄 Grand Luxury Tree
 
-**挥挥手，让一棵由几千个粒子组成的圣诞树炸裂成星云。**
+**Wave your hand and watch a Christmas tree made of thousands of particles burst into a nebula.**
 
-[**▶ 在线体验**](https://timo8848.github.io/gesture-Christmas_tree-3d_with_photo/) · [English](README.en.md)
-
-[![Live Demo](https://img.shields.io/badge/demo-live-d4af37?style=flat-square)](https://timo8848.github.io/gesture-Christmas_tree-3d_with_photo/)
+[![React](https://img.shields.io/badge/React-19-149eca?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 [![Three.js](https://img.shields.io/badge/three.js-r160-000000?style=flat-square&logo=three.js&logoColor=white)](https://threejs.org/)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-hand%20tracking-00897b?style=flat-square)](https://developers.google.com/mediapipe)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
-<img src="assets/og-image.png" alt="Grand Luxury Tree" width="820">
+<img src="public/assets/og-image.png" alt="Grand Luxury Tree" width="820">
 
 </div>
 
 ---
 
-哈喽！这是一个为了庆祝圣诞节写的小项目。✨
+An interactive 3D Christmas tree that you control with your hands through a webcam. Hang your own photos on it, spin it with a wave, and save a picture with a V sign.
 
-原本只是想画一棵普通的 3D 圣诞树，但觉得不够酷，于是加上了 **手势识别** 和 **粒子特效**。现在你可以通过摄像头「隔空」控制这棵树，还能把自己喜欢的照片挂上去。
+This is a React and TypeScript version of [gesture-Christmas_tree-3d_with_photo](https://github.com/Timo8848/gesture-Christmas_tree-3d_with_photo) by Timo8848, with extra gestures.
 
-纯前端，没有框架，没有构建步骤，**打开网页就能玩**。
+## 🚀 Run locally
 
-## 🤔 这是啥？(Intro)
+You need [Node.js](https://nodejs.org/) 22.12 or newer.
 
-这不是那种静态的网页贺卡，而是一棵由 **几千个粒子** 组成的动态树。接入了 Google 的 MediaPipe，所以它能看懂你的手势。
+```bash
+git clone https://github.com/thanhdc-hn/chrismas_tree_3d_photo.git
+cd chrismas_tree_3d_photo
+npm install
+npm run dev
+```
 
-* **粒子特效**：1500 个装饰物 + 2000 粒金尘 + 1000 片雪花，树会呼吸、旋转，还能炸裂成满天星。
-* **隔空控物**：不需要鼠标，对着摄像头挥挥手就能控制它（感觉像奇异博士）。
-* **挂载回忆**：上传照片，它们会变成带金框的拍立得，沿着树身螺旋飘着。
-* **一键出图**：点 `Save Image` 直接导出一张带标题的高清图，发朋友圈刚好。
-* **极简审美**：午夜蓝 + 香槟金，主打一个「高级感」。
+Then open `http://localhost:5173`.
 
-<img width="2557" height="1291" alt="image" src="https://github.com/user-attachments/assets/d7d31b4c-bf4d-49b2-b922-79813bbddba5" />
-
-<img width="2559" height="1294" alt="image" src="https://github.com/user-attachments/assets/d7e4e982-3042-449d-8898-105048aeac1d" />
-
-## 🎮 怎么玩？(Controls)
-
-### 🖐️ 手势模式
-
-确保浏览器允许使用摄像头，然后：
-
-| 手势 | 效果 |
+| Command | What it does |
 | --- | --- |
-| **握紧拳头 ✊** | 收！粒子聚合成圣诞树 |
-| **张开手掌 🖐️** | 炸裂模式，树散开成星云，左右移动手掌可以转动视角 |
-| **捏合手指 🤏** | 随机抓取一张照片放大到眼前 |
+| `npm run dev` | Starts the development server |
+| `npm run dev:mobile` | Serves over HTTPS on your local network, so you can test on a phone. The certificate is self-signed, so the browser shows a warning first. |
+| `npm run build` | Checks types and builds into `dist/` |
+| `npm run preview` | Serves the built version |
+| `npm test` | Runs the tests |
 
-识别用的是**相对比例**（以手腕到中指指根的长度为基准），所以手离摄像头远一点近一点都能稳定触发。阈值可以在 `js/config.js` 的 `gestures` 里调，按 <kbd>D</kbd> 能实时看到原始数值。
+The hand model is downloaded from a CDN the first time, so gestures need an internet connection.
 
-### 🖱️ 鼠标 & 键盘
+## 🎮 Controls
 
-| 操作 | 效果 |
+### 🖐️ Gestures
+
+Press **Start** and allow camera access. The video is processed in your browser and never uploaded.
+
+| Gesture | Effect |
 | --- | --- |
-| 左键拖拽 | 旋转视角 |
-| 滚轮 | 缩放 |
-| <kbd>H</kbd> | 隐藏所有 UI（截图 / 录屏当壁纸很棒） |
-| <kbd>T</kbd> / <kbd>S</kbd> | 手动切换「聚成树」/「散开」 |
-| <kbd>D</kbd> | 显示手势识别的调试数值 |
-| <kbd>Esc</kbd> | 关闭引导层 |
+| **Closed fist ✊** | Gathers the particles into a tree |
+| **Open palm 🖐️** | Bursts into a nebula. Move your hand to turn the view. |
+| **Pinch 🤏** | Brings a random photo up close |
+| **Wave left or right 👋** | Spins the tree. While viewing a photo, left shows the next one and right the previous one. |
+| **V sign ✌️** | Saves a picture after a 3-second countdown. <kbd>Esc</kbd> cancels it. |
+| **Two hands 🤲** | Move them apart to zoom in, together to zoom out. Computers only; on a phone, pinch the screen. |
 
-> 摄像头是可选的。**拒绝授权、没有摄像头、或者手势模型加载失败，都不影响这棵树正常显示**，只是手势控制不可用，鼠标和键盘照常。
+Hold a shape until the ring around your hand is full. Waves work with any hand shape.
 
-## 🖼️ 换成自己的照片
+### 🖱️ Mouse and keyboard
 
-有两种方式：
+| Input | Effect |
+| --- | --- |
+| Drag | Rotate the view |
+| Scroll | Zoom |
+| <kbd>T</kbd> / <kbd>S</kbd> | Tree / scattered |
+| <kbd>P</kbd> | Open or close a random photo |
+| <kbd>←</kbd> / <kbd>→</kbd> | Previous / next photo while viewing one |
+| <kbd>H</kbd> | Hide or show the interface |
+| <kbd>D</kbd> | Show hand-tracking numbers |
+| <kbd>Esc</kbd> | Cancel the countdown or close the guide |
 
-**1. 页面上传（最简单）**
-点右上角 `Select Files` 选图片，或者 `Select Folder` 一次性选一整个文件夹。
+The camera is optional. Without it, the mouse and keyboard still work.
 
-**2. 放进 `images/` 自动加载**
-把照片丢进 `images/`，再建一个 `images/manifest.json` 列出文件名：
+On iPhone and iPad, Safari may block the picture that a V sign saves. Press **Save Image** instead.
+
+## 🖼️ Use your own photos
+
+**In the page:** click **Select Files** or **Select Folder**. The photos stay in your browser and are gone after a reload.
+
+**In the project:** put them in `public/images/` and list the file names in `public/images/manifest.json`. You can copy `manifest.example.json` to start.
 
 ```json
 ["photo-01.jpg", "photo-02.jpg", "photo-03.png"]
 ```
 
-可以直接复制 `images/manifest.example.json` 改。没有这个文件也没关系，会自动回退到示例图。
+Without a manifest, the app shows sample images. The tree holds up to 120 photos.
 
-> `images/` 里的内容已经写进 `.gitignore`，你的私人照片不会被误提交上去。
+> ⚠️ Git ignores the photos in `public/images/`, but `npm run build` copies them into `dist/`. If you upload a `dist/` built on your computer, those photos become public.
 
-## 🚀 本地跑起来 (Run Locally)
+## ⚙️ Settings
 
-⚠️ **别直接双击 `index.html`**。项目用了 ES Modules，而且摄像头只在安全上下文里可用，`file://` 协议下两样都会挂。必须起一个本地服务器：
-
-```bash
-git clone https://github.com/Timo8848/gesture-Christmas_tree-3d_with_photo.git
-cd gesture-Christmas_tree-3d_with_photo
-
-python3 -m http.server 8000   # 或者：npx http-server .
-```
-
-然后访问 `http://localhost:8000`。
-
-用 VS Code 的话，装个 `Live Server` 插件，右键 `index.html` → "Open with Live Server" 也行。
-
-### URL 参数
-
-| 参数 | 作用 |
+| URL parameter | Effect |
 | --- | --- |
-| `?demo=1` | 演示模式：自动循环「聚成树 → 散开 → 看照片」，并隐藏 UI。录屏、投大屏都合适。 |
-| `?quality=high\|medium\|low` | 强制指定画质档位（默认按设备自动判断）。 |
+| `?demo=1` | Cycles through tree, nebula and photo by itself, with no interface or camera |
+| `?debug=1` | Shows hand-tracking numbers and errors, useful on phones |
+| `?delegate=cpu\|gpu` | Where hand tracking runs. Phones default to `cpu`, computers to `gpu`. |
+| `?quality=high\|medium\|low` | Forces a quality level instead of detecting one |
 
-## ⚡ 性能 (Performance)
+Colors, particle counts, zoom speed and gesture sensitivity are all in [`src/config.ts`](src/config.ts).
 
-* **装饰物和金尘全部走 `InstancedMesh`**，3500 个粒子只产生个位数 draw call —— 中低端设备也能跑满帧。
-* **按设备自动分档**：触摸屏 / 低核心数会自动降低粒子数和 `pixelRatio`。辉光（Bloom）在所有档位保留，因为它就是这套画面的灵魂。
-* 每帧的向量和矩阵全部复用，热路径上没有临时对象分配。
-
-## 🛠️ 用了什么 (Tech)
-
-纯前端，没有框架，没有打包工具，依赖通过 importmap 从 CDN 引入：
-
-* **[Three.js](https://threejs.org/) 0.160** — 3D 渲染、粒子系统、Bloom 后期
-* **[MediaPipe Tasks Vision](https://developers.google.com/mediapipe) 0.10** — 手势识别
-* **原生 JS (ES Modules)** — 手搓核心逻辑
-
-## 📁 项目结构
+## 📁 Project structure
 
 ```
-index.html          入口
-css/style.css       样式
-js/
-  main.js           启动流程 + 渲染主循环
-  config.js         所有可调参数（颜色、粒子数、手势阈值、画质分档…）
-  scene.js          渲染器 / 相机 / 灯光 / 后期 / 鼠标控制
-  tree.js           树身装饰物（InstancedMesh）、顶端星星、金尘
-  particle.js       单个粒子在三种形态间的运动
-  photos.js         照片加载、金框、螺旋排布
-  snow.js           飘雪
-  gestures.js       MediaPipe 手势识别
-  capture.js        导出带标题的成品图
-  demo.js           ?demo=1 自动循环演示
-  ui.js             按钮、引导层、快捷键、状态提示
-  utils.js          阻尼函数与程序化生成的贴图
-images/             放你自己的照片
+index.html        page and metadata
+public/           photos and static files, copied as they are
+src/
+  config.ts       all settings
+  components/     React interface
+  hooks/          keyboard shortcuts, guide, UI state
+  state/          state shared by the interface and the scene
+  three/          Three.js scene: tree, snow, photos, camera, image export
+  services/       webcam, hand tracking, countdown capture
+  core/           logic with no browser or Three.js code: hand shapes, waves, zoom
 ```
 
-想调效果的话，绝大多数参数都集中在 `js/config.js` 一个文件里。
+React handles only the interface. The scene and hand tracking run in their own loops, so they do not re-render React every frame.
 
 ## 📄 License
 
-MIT，见 [LICENSE](LICENSE)。
-
----
-
-<div align="center">
-
-**Merry Christmas! 🎅**
-
-如果你觉得这项目有点意思，欢迎 Star ⭐，或者 Fork 改成你喜欢的颜色！
-
-</div>
+MIT, see [LICENSE](LICENSE). Based on the original work by [Timo8848](https://github.com/Timo8848/gesture-Christmas_tree-3d_with_photo).
