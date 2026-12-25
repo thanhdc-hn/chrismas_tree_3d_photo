@@ -1,4 +1,5 @@
 import { createContext, useContext, type RefObject } from 'react';
+import type { Theme } from '../core/theme';
 import type { CaptureController } from '../services/CaptureController';
 import type { SceneController } from '../three/SceneController';
 import type { AppState } from '../types';
@@ -7,6 +8,7 @@ import type { UiStore } from './uiStore';
 export interface AppServices {
   appState: AppState;
   uiStore: UiStore;
+  theme: Theme;
   controllerRef: RefObject<SceneController | null>;
   captureRef: RefObject<CaptureController | null>;
   videoRef: RefObject<HTMLVideoElement | null>;

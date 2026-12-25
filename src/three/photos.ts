@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { parseManifest } from '../core/manifest';
 import { cycleIndex } from '../core/cycle';
-import { computePhotoPositions } from '../core/photoLayout';
 import { selectUploadFiles } from '../core/uploads';
 import type { SceneContext } from './context';
 import { Particle } from './particle';
@@ -176,13 +175,12 @@ export class PhotoManager {
   }
 
   /** Batches layout so adding many photos is not O(n²). */
-  private queueLayout(): void {
+  queueLayout(): void {
     if (this.layoutQueued) return;
     this.layoutQueued = true;
     queueMicrotask(() => {
       this.layoutQueued = false;
-      const { particles, photos } = this.ctx.config;
-      const positions = computePhotoPositions(this.count(), { ...particles, loops: photos.loops });
+      const positions = this.ctx.layoutPhotos(this.count());
       this.photos.forEach(({ particle }, i) => {
         const { x, y, z } = positions[i];
         particle.posTree.set(x, y, z);

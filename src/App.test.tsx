@@ -16,6 +16,7 @@ vi.mock('./three/SceneController', () => ({
     pickRandomPhoto = vi.fn((): any => 'random');
     pickAdjacentPhoto = vi.fn((step: number): any => (step > 0 ? 'next' : 'previous'));
     saveImage = vi.fn(async () => true);
+    celebrate = vi.fn();
     dispose = vi.fn(() => this.canvas.remove());
     constructor(
       container: HTMLElement,
@@ -371,6 +372,81 @@ describe('tham số URL', () => {
     render(<App />);
     expect(document.body.className).toBe('debug-visible');
     expect(live(mocks.gestures)[0].deps.delegate).toBe('CPU');
+  });
+
+  it('year đổi chữ trên trang và được chuyển cho scene và cử chỉ', () => {
+    setUrl('?year=2027');
+    render(<App />);
+    expect(document.querySelector('h1')?.textContent).toBe('Happy New Year');
+    expect(screen.getByText('Gathers the particles into 2027')).toBeTruthy();
+    expect(mocks.controllers[0].deps.year).toBe(2027);
+    expect(live(mocks.gestures)[0].deps.modeLabel.SCATTER).toBe('Open palm · Fireworks');
+  });
+
+  it('year không hợp lệ thì vẫn là Giáng sinh', () => {
+    setUrl('?year=abc');
+    render(<App />);
+    expect(screen.getByText('Merry Christmas')).toBeTruthy();
+    expect(mocks.controllers[0].deps.year).toBeNull();
+    expect(byId('year-countdown')).toBeNull();
+  });
+
+  describe('đếm ngược năm mới', () => {
+    const openAt = (secondsBefore: number) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2027, 0, 1).getTime() - secondsBefore * 1000);
+      setUrl('?year=2027');
+      render(<App />);
+    };
+    // One second at a time, so React can schedule the next tick
+    const pass = (seconds: number) => {
+      for (let i = 0; i < seconds; i++) act(() => void vi.advanceTimersByTime(1000));
+    };
+
+    it('10 giây cuối hiện số lớn, đúng giao thừa thì bắn pháo hoa một lần', () => {
+      openAt(12);
+      expect(byId('year-countdown')?.textContent).toBe('2027 in 00:00:12');
+      pass(2);
+      expect(byId('year-countdown')).toBeNull();
+      expect(byId('final-countdown')?.textContent).toBe('10');
+      pass(9);
+      expect(byId('final-countdown')?.textContent).toBe('1');
+      expect(mocks.controllers[0].celebrate).not.toHaveBeenCalled();
+      pass(5);
+      expect(byId('final-countdown')).toBeNull();
+      expect(mocks.controllers[0].celebrate).toHaveBeenCalledTimes(1);
+    });
+
+    it('mở trang sau giao thừa thì không đếm, không tự bắn', () => {
+      openAt(-60);
+      pass(3);
+      expect(byId('year-countdown')).toBeNull();
+      expect(mocks.controllers[0].celebrate).not.toHaveBeenCalled();
+    });
+  });
+
+  it('link lời chúc hiện lời chúc trước, hướng dẫn chỉ mở khi bấm nút', () => {
+    setUrl('?to=Lan&msg=Ch%C3%BAc%20m%E1%BB%ABng%20%3Cb%3En%C4%83m%20m%E1%BB%9Bi%3C%2Fb%3E');
+    render(<App />);
+    expect(screen.getByText('Lan')).toBeTruthy();
+    // Shown as text, never as HTML
+    expect(screen.getByText('Chúc mừng <b>năm mới</b>')).toBeTruthy();
+    expect(byId('onboarding')?.hidden).toBe(true);
+    expect(byId('webcam-wrapper')?.className).toBe('message-only');
+    expect(live(mocks.gestures)[0].startCamera).not.toHaveBeenCalled();
+
+    fireEvent.click(byId('greeting-guide-btn')!);
+    expect(byId('onboarding')?.hidden).toBe(false);
+    fireEvent.click(byId('onboarding-close')!);
+    expect(live(mocks.gestures)[0].startCamera).toHaveBeenCalledTimes(1);
+    expect(byId('greeting-guide-btn')).toBeNull();
+  });
+
+  it('không có to và msg thì không có lời chúc', () => {
+    setUrl('?to=%20&msg=');
+    render(<App />);
+    expect(byId('greeting')).toBeNull();
+    expect(byId('onboarding')?.hidden).toBe(false);
   });
 
   it('chỉ demo=1 mới bật demo; quality được chuyển cho scene', () => {

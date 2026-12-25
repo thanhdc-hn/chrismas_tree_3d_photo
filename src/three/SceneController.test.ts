@@ -4,6 +4,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONFIG } from '../config';
 import { createAppState } from '../state/appState';
+import type { SceneContext } from './context';
 import { SceneController } from './SceneController';
 
 const gl = vi.hoisted(() => ({ renderers: [] as any[], environments: [] as any[] }));
@@ -45,12 +46,18 @@ function frame(ms = 16) {
   callbacks.forEach((cb) => cb(now));
 }
 
-function create({ demo = false, forcedQuality = 'low' as string | null, appState = createAppState() } = {}) {
+function create({
+  demo = false,
+  forcedQuality = 'low' as string | null,
+  appState = createAppState(),
+  year = null as number | null,
+} = {}) {
   const controller = new SceneController(container, {
     appState,
     config: CONFIG,
     demo: { active: demo },
     forcedQuality,
+    year,
   });
   return { controller, appState };
 }
@@ -249,6 +256,75 @@ describe('SceneController', () => {
     expect(appState.focusTarget).not.toBe(sample);
     expect(appState.focusTarget).toBe(controller.pickRandomPhoto());
     controller.dispose();
+  });
+
+  describe('chế độ năm mới', () => {
+    const run = (seconds: number) => {
+      for (let i = 0; i < seconds * 60; i++) frame(1000 / 60);
+    };
+    const ctxOf = (controller: SceneController) => (controller as any).ctx as SceneContext;
+    // Snow is the first Points object, the fireworks the second
+    const fireworks = (controller: SceneController) =>
+      ctxOf(controller).scene.children.filter((o): o is THREE.Points => o instanceof THREE.Points)[1];
+
+    it('không có year thì không có pháo hoa, celebrate không làm gì', () => {
+      const { controller } = create();
+      expect(fireworks(controller)).toBeUndefined();
+      controller.celebrate();
+      expect(() => frame()).not.toThrow();
+      controller.dispose();
+    });
+
+    it('chữ số lắc nhẹ quanh mặt trước, kể cả sau khi vẫy tay xoay', () => {
+      const { controller, appState } = create({ year: 2027 });
+      appState.spinVelocity = 6;
+      run(15);
+      for (let i = 0; i < 600; i++) {
+        frame();
+        expect(Math.cos(appState.rotation.y)).toBeGreaterThan(0.9);
+      }
+      controller.dispose();
+    });
+
+    it.each(['SCATTER', 'FOCUS'] as const)('%s: có pháo hoa, hạt thu nhỏ; trở lại TREE thì hết', (mode) => {
+      const { controller, appState } = create({ year: 2027 });
+      const ornamentSize = () => ctxOf(controller).particles.find((p) => p.type === 'GOLD_BOX')!.mesh.scale.x;
+      run(1);
+      expect(fireworks(controller).visible).toBe(false);
+      const gathered = ornamentSize();
+      appState.mode = mode;
+      run(2);
+      expect(fireworks(controller).visible).toBe(true);
+      expect(ornamentSize()).toBeLessThan(gathered * 0.3);
+      appState.mode = 'TREE';
+      run(4);
+      expect(fireworks(controller).visible).toBe(false);
+      expect(ornamentSize()).toBeCloseTo(gathered, 2);
+      controller.dispose();
+    });
+
+    it('celebrate bắn pháo hoa 30 giây mà không đổi Mode', () => {
+      const { controller, appState } = create({ year: 2027 });
+      controller.celebrate();
+      run(28);
+      expect(fireworks(controller).visible).toBe(true);
+      expect(appState.mode).toBe('TREE');
+      run(6);
+      expect(fireworks(controller).visible).toBe(false);
+      controller.dispose();
+    });
+
+    it('xoay màn hình thì xếp lại chữ số cho vừa', () => {
+      const widest = (controller: SceneController) =>
+        Math.max(...ctxOf(controller).particles.filter((p) => p.type !== 'DUST').map((p) => Math.abs(p.posTree.x)));
+      const { controller } = create({ year: 2027 });
+      const landscape = widest(controller);
+      vi.stubGlobal('innerWidth', 390);
+      vi.stubGlobal('innerHeight', 844);
+      window.dispatchEvent(new Event('resize'));
+      expect(widest(controller)).toBeLessThan(landscape / 2);
+      controller.dispose();
+    });
   });
 
   it('không sửa CONFIG dùng chung', () => {

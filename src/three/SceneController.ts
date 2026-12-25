@@ -1,20 +1,28 @@
 import * as THREE from 'three';
 import { DEMO_SEQUENCE, INITIAL_DEMO_STATE, advanceDemo, type DemoState } from '../core/demoSequence';
+import type { Greeting } from '../core/greeting';
+import { computePhotoPositions } from '../core/photoLayout';
 import { resolveTier, type DeviceEnv } from '../core/quality';
 import { decay } from '../core/spin';
-import { wheelZoom } from '../core/zoom';
+import { themeFor } from '../core/theme';
 import { clampDelta } from '../core/time';
+import { computeYearPhotoPositions, computeYearPositions } from '../core/yearLayout';
+import { wheelZoom } from '../core/zoom';
 import type { AppState, Config, ResolvedConfig } from '../types';
 import { saveImage } from './capture';
 import type { SceneContext } from './context';
+import { createFireworks, type Fireworks } from './fireworks';
 import { updateParticles } from './particle';
 import { PhotoManager } from './photos';
 import { createStage, resizeStage, type Stage } from './scene';
 import { createSnow, type Snow } from './snow';
 import { createDust, createTree, updateStar, type Star } from './tree';
+import { damp } from './utils';
 
 // Spreads each webcam frame's turn over several render frames
 const TURN_EASING = 15;
+
+const CELEBRATION_SECONDS = 30;
 
 export interface SceneDeps {
   appState: AppState;
@@ -22,6 +30,10 @@ export interface SceneDeps {
   demo: { active: boolean };
   /** The ?quality= URL value; invalid values fall back to detection. */
   forcedQuality: string | null;
+  /** Set to show this number and fireworks instead of the tree and nebula. */
+  year?: number | null;
+  /** Drawn on saved pictures. */
+  greeting?: Greeting | null;
 }
 
 export class SceneController {
@@ -32,14 +44,21 @@ export class SceneController {
   private readonly ctx: SceneContext;
   private readonly star: Star;
   private readonly snow: Snow;
+  private readonly fireworks: Fireworks | null;
+  private readonly greeting: Greeting | null;
+  private celebrationLeft = 0;
   private demo: DemoState | null = null;
   /** Camera distance being eased towards. */
   private zoomTarget: number | null = null;
   private rafId = 0;
   private disposed = false;
 
-  constructor(private readonly container: HTMLElement, { appState, config, demo, forcedQuality }: SceneDeps) {
+  constructor(
+    private readonly container: HTMLElement,
+    { appState, config, demo, forcedQuality, year = null, greeting = null }: SceneDeps,
+  ) {
     this.appState = appState;
+    this.greeting = greeting;
     const resolved = resolveConfig(config, forcedQuality);
 
     this.stage = createStage(container, resolved, appState);
@@ -52,11 +71,18 @@ export class SceneController {
       particles: [],
       instancedMeshes: [],
       config: resolved,
+      year,
+      layoutPhotos: (count) =>
+        year === null
+          ? computePhotoPositions(count, { ...resolved.particles, loops: resolved.photos.loops })
+          : computeYearPhotoPositions(count, camera.aspect),
     };
 
     this.star = createTree(this.ctx);
     createDust(this.ctx);
+    this.layoutYear();
     this.snow = createSnow(this.ctx);
+    this.fireworks = year === null ? null : createFireworks(this.ctx);
     this.photos = new PhotoManager(this.ctx, () => {
       if (appState.mode === 'FOCUS') appState.focusTarget = this.pickRandomPhoto();
     });
@@ -88,9 +114,15 @@ export class SceneController {
     this.zoomTarget = distance;
   }
 
+  /** Fireworks around the number, whatever the mode. Does nothing in Christmas mode. */
+  celebrate(): void {
+    this.celebrationLeft = CELEBRATION_SECONDS;
+  }
+
   async saveImage(): Promise<boolean> {
     if (this.disposed) return false;
-    return saveImage(this.stage.composer, this.stage.renderer);
+    const { composer, renderer } = this.stage;
+    return saveImage(composer, renderer, themeFor(this.ctx.year), this.greeting);
   }
 
   dispose(): void {
@@ -118,7 +150,23 @@ export class SceneController {
     this.appState.userControllingCamera = false;
   }
 
-  private readonly onResize = (): void => resizeStage(this.stage);
+  private readonly onResize = (): void => {
+    resizeStage(this.stage);
+    if (this.ctx.year === null) return;
+    this.layoutYear();
+    this.photos.queueLayout();
+  };
+
+  private layoutYear(): void {
+    const { year, camera, particles } = this.ctx;
+    if (year === null) return;
+    const ornaments = particles.filter(({ type }) => type !== 'PHOTO' && type !== 'DUST');
+    const positions = computeYearPositions(year, ornaments.length, camera.aspect);
+    ornaments.forEach(({ posTree }, i) => {
+      const { x, y, z } = positions[i];
+      posTree.set(x, y, z);
+    });
+  }
 
   // Replaces OrbitControls' wheel zoom, which has no easing and jumps to the limits when devicePixelRatio < 1
   private readonly onWheel = (e: WheelEvent): void => {
@@ -144,6 +192,8 @@ export class SceneController {
     updateParticles(ctx, dt, appState.mode, appState.focusTarget);
     this.snow.update(dt);
     updateStar(this.star, ctx);
+    this.fireworks?.update(dt, appState.mode !== 'TREE' || this.celebrationLeft > 0);
+    this.celebrationLeft = Math.max(this.celebrationLeft - dt, 0);
 
     this.updateZoom(dt);
     stage.controls.update();
@@ -183,6 +233,8 @@ export class SceneController {
 
     if (mode === 'SCATTER' && hand.detected) {
       rotation.x += (hand.y * Math.PI * 0.25 - rotation.x) * 3.0 * dt;
+    } else if (!userControllingCamera && mode === 'TREE' && this.ctx.year !== null) {
+      this.swayYear(dt);
     } else if (!userControllingCamera) {
       rotation.y += (mode === 'TREE' ? 0.3 : 0.1) * dt;
       if (mode === 'TREE') rotation.x -= rotation.x * 2.0 * dt;
@@ -203,6 +255,18 @@ export class SceneController {
 
     this.ctx.mainGroup.rotation.y = rotation.y;
     this.ctx.mainGroup.rotation.x = rotation.x;
+  }
+
+  /** Sways instead of spinning, because the number reads backwards from behind. */
+  private swayYear(dt: number): void {
+    const { rotation, spinVelocity } = this.appState;
+    rotation.x -= rotation.x * 2.0 * dt;
+    // Let a wave spin the number first
+    if (Math.abs(spinVelocity) > 1) return;
+    const fullTurn = Math.PI * 2;
+    const front = Math.round(rotation.y / fullTurn) * fullTurn;
+    const sway = 0.3 * Math.sin(this.ctx.clock.elapsedTime * 0.6);
+    rotation.y += (front + sway - rotation.y) * damp(1.5, dt);
   }
 }
 

@@ -3,6 +3,7 @@ import { Object3D } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONFIG } from '../config';
 import type { Point } from '../core/handShape';
+import { themeFor } from '../core/theme';
 import { createAppState } from '../state/appState';
 import { createUiStore } from '../state/uiStore';
 import samples from '../test/fixtures/hands.json';
@@ -68,7 +69,8 @@ function setup() {
   const pickAdjacentPhoto = vi.fn((_step: -1 | 1) => new Object3D());
   const camera = { cameraDistance: 50, zoomTo: vi.fn() };
   const capture = { locked: false, startCountdown: vi.fn() };
-  const deps = { appState, ui, config: CONFIG, delegate: 'GPU' as const, pickPhoto, pickAdjacentPhoto, camera, capture };
+  const { modeLabel } = themeFor(null);
+  const deps = { appState, ui, config: CONFIG, delegate: 'GPU' as const, modeLabel, pickPhoto, pickAdjacentPhoto, camera, capture };
   const service = new GestureService(deps);
   const overlay = { draw: vi.fn(), clear: vi.fn() };
   const video = fakeVideo();

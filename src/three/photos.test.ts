@@ -2,6 +2,7 @@ import * as fc from 'fast-check';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONFIG } from '../config';
+import { computePhotoPositions } from '../core/photoLayout';
 import type { ResolvedConfig } from '../types';
 import type { SceneContext } from './context';
 import { PhotoManager } from './photos';
@@ -23,6 +24,8 @@ function createContext(maxCount = CONFIG.photos.maxCount): SceneContext {
     particles: [],
     instancedMeshes: [],
     config,
+    year: null,
+    layoutPhotos: (count) => computePhotoPositions(count, { ...config.particles, loops: config.photos.loops }),
   };
 }
 

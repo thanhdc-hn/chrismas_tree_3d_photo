@@ -51,12 +51,13 @@ export function createTree(ctx: SceneContext): Star {
   });
   const caneStripes = new THREE.MeshStandardMaterial({ map: createCaneTexture(), roughness: 0.4 });
 
-  // Weights add up to 1
+  // Weights add up to 1. Dark green would make the number hard to read.
+  const festive = ctx.year !== null;
   const kinds: OrnamentKind[] = [
-    { type: 'BOX', geometry: box, material: green, weight: 0.4 },
-    { type: 'GOLD_BOX', geometry: box, material: gold, weight: 0.3 },
-    { type: 'GOLD_SPHERE', geometry: sphere, material: gold, weight: 0.22 },
-    { type: 'RED', geometry: sphere, material: red, weight: 0.05 },
+    { type: 'BOX', geometry: box, material: green, weight: festive ? 0.05 : 0.4 },
+    { type: 'GOLD_BOX', geometry: box, material: gold, weight: festive ? 0.4 : 0.3 },
+    { type: 'GOLD_SPHERE', geometry: sphere, material: gold, weight: festive ? 0.4 : 0.22 },
+    { type: 'RED', geometry: sphere, material: red, weight: festive ? 0.12 : 0.05 },
     { type: 'CANE', geometry: cane, material: caneStripes, weight: 0.03 },
   ];
 
@@ -77,6 +78,7 @@ export function createTree(ctx: SceneContext): Star {
   });
 
   const star = createStar(particles.treeHeight);
+  star.visible = !festive;
   ctx.mainGroup.add(star);
   return star;
 }

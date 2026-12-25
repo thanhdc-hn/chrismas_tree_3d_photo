@@ -1,10 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
 import { CanvasHost } from './components/CanvasHost';
 import { CountdownOverlay } from './components/CountdownOverlay';
+import { GreetingCard } from './components/GreetingCard';
 import { Loader } from './components/Loader';
 import { OnboardingDialog } from './components/OnboardingDialog';
 import { UILayer } from './components/UILayer';
 import { WebcamPanel } from './components/WebcamPanel';
+import { YearCountdown } from './components/YearCountdown';
+import { themeFor } from './core/theme';
+import { parseUrlOptions } from './core/urlOptions';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { hasSeenOnboarding } from './hooks/useOnboarding';
 import type { CaptureController } from './services/CaptureController';
@@ -13,32 +17,18 @@ import { AppServicesProvider } from './state/AppServices';
 import { createUiStore } from './state/uiStore';
 import type { SceneController } from './three/SceneController';
 
-interface UrlOptions {
-  demo: boolean;
-  debug: boolean;
-  forcedQuality: string | null;
-  forcedDelegate: string | null;
-}
-
-function readUrlOptions(): UrlOptions {
-  const params = new URLSearchParams(window.location.search);
-  return {
-    demo: params.get('demo') === '1',
-    debug: params.get('debug') === '1',
-    forcedQuality: params.get('quality'),
-    forcedDelegate: params.get('delegate'),
-  };
-}
-
 export function App() {
-  const [{ demo, debug, forcedQuality, forcedDelegate }] = useState(readUrlOptions);
+  const [options] = useState(() => parseUrlOptions(window.location.search));
+  const { demo, debug, year, greeting } = options;
+  const [theme] = useState(() => themeFor(year));
   const [appState] = useState(createAppState);
   const [uiStore] = useState(() => {
     const seen = hasSeenOnboarding();
     return createUiStore({
       uiHidden: demo,
       debugVisible: debug,
-      onboardingOpen: !demo && !seen,
+      // Whoever opens a greeting link should see the greeting first
+      onboardingOpen: !demo && !seen && !greeting,
       cameraAllowed: !demo && seen,
     });
   });
@@ -47,16 +37,18 @@ export function App() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const services = useMemo(
-    () => ({ appState, uiStore, controllerRef, captureRef, videoRef, overlayRef }),
-    [appState, uiStore],
+    () => ({ appState, uiStore, theme, controllerRef, captureRef, videoRef, overlayRef }),
+    [appState, uiStore, theme],
   );
 
   return (
     <AppServicesProvider value={services}>
       <KeyboardShortcuts demo={demo} />
       <Loader />
-      <CanvasHost demo={demo} forcedQuality={forcedQuality} forcedDelegate={forcedDelegate} />
+      <CanvasHost options={options} />
+      {greeting && <GreetingCard greeting={greeting} />}
       <UILayer />
+      {year !== null && <YearCountdown year={year} />}
       <CountdownOverlay />
       <OnboardingDialog />
       <WebcamPanel />

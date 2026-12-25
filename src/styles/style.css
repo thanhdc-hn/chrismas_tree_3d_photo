@@ -311,6 +311,95 @@ input[type='file'] {
     .countdown-number { animation: none; }
 }
 
+/* ============ New Year ============ */
+#year-countdown {
+    position: absolute;
+    top: calc(56px + clamp(28px, 6vw, 56px));
+    left: 0;
+    right: 0;
+    z-index: 5;
+    text-align: center;
+    pointer-events: none;
+    color: #fceea7;
+    font-size: 16px;
+    letter-spacing: 3px;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 12px rgba(0, 0, 0, 0.9);
+    transition: opacity 0.5s ease;
+}
+
+.ui-hidden-all #year-countdown {
+    opacity: 0;
+}
+
+#final-countdown {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    color: #fceea7;
+    text-shadow: 0 0 30px rgba(0, 0, 0, 0.9);
+}
+
+/* ============ Greeting ============ */
+/* Part of the picture, so it stays when the interface is hidden */
+#greeting {
+    position: absolute;
+    bottom: 36px;
+    left: 50%;
+    z-index: 5;
+    box-sizing: border-box;
+    width: min(560px, 100vw - 40px);
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+    color: #fceea7;
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(20px, 2.4vw, 30px);
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+    overflow-wrap: anywhere;
+    text-shadow: 0 0 16px rgba(0, 0, 0, 0.95), 0 0 4px rgba(0, 0, 0, 0.8);
+    animation: fade-in 2s ease 1s both;
+}
+
+#greeting p {
+    margin: 0;
+}
+
+#greeting .greeting-to {
+    font-size: 1.4em;
+}
+
+#greeting .upload-btn {
+    margin-top: 14px;
+    pointer-events: auto;
+    font-family: 'Times New Roman', serif;
+}
+
+/* Clears the webcam preview */
+@media (max-width: 1220px) {
+    #greeting { bottom: 260px; }
+}
+
+@media (max-width: 720px) {
+    /* Clears the buttons, and the webcam preview at the top */
+    #greeting { bottom: 165px; }
+    /* The Controls button is right below */
+    #greeting .upload-btn { display: none; }
+    #year-countdown { top: 135px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #greeting { animation: none; }
+}
+
 /* ============ Onboarding ============ */
 #onboarding {
     position: absolute;

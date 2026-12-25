@@ -4,7 +4,8 @@ import { useAppServices } from '../state/AppServices';
 /** The video is hidden with CSS rather than unmounted, so the refs are always set. */
 export function WebcamPanel() {
   const { videoRef, overlayRef } = useAppServices();
-  const visible = useUiStore((s) => s.webcamVisible);
+  // On a greeting link the page can be open before the guide has turned the camera on
+  const visible = useUiStore((s) => s.webcamVisible && (s.cameraAllowed || s.onboardingOpen));
   const debug = useUiStore((s) => s.debug);
   const status = useUiStore((s) => s.status);
 

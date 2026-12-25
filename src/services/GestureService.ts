@@ -14,11 +14,6 @@ export const WASM_PATH = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0
 const MODEL_PATH =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
-const MODE_LABEL: Record<Mode, string> = {
-  TREE: 'Fist · Tree',
-  SCATTER: 'Open palm · Nebula',
-  FOCUS: 'Point · Photo',
-};
 
 // Tree rotation when the hand moves by half the preview's width
 const TURN_PER_UNIT = Math.PI * 0.9;
@@ -33,6 +28,7 @@ export interface GestureDeps {
   ui: UiStore;
   config: Config;
   delegate: Delegate;
+  modeLabel: Record<Mode, string>;
   pickPhoto: () => Object3D | null;
   pickAdjacentPhoto: (step: -1 | 1) => Object3D | null;
   camera: { readonly cameraDistance: number; zoomTo: (distance: number) => void };
@@ -200,7 +196,7 @@ export class GestureService {
     if (hand) {
       appState.hand.y = hand.y;
       ui.patch({
-        status: notice ?? MODE_LABEL[appState.mode],
+        status: notice ?? this.deps.modeLabel[appState.mode],
         debug: `${engine} · ${hand.shape} · size ${hand.size.toFixed(2)} · pinch ${hand.pinch.toFixed(2)} · reach ${hand.reach.toFixed(2)}`,
       });
     } else if (!landmarks.length) {

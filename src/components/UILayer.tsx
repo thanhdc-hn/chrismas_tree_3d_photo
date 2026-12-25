@@ -12,7 +12,7 @@ function useBodyClass(name: string, active: boolean): void {
 }
 
 export function UILayer() {
-  const { controllerRef } = useAppServices();
+  const { controllerRef, theme } = useAppServices();
   const { openOnboarding } = useOnboarding();
   useBodyClass('ui-hidden-all', useUiStore((s) => s.uiHidden));
   useBodyClass('debug-visible', useUiStore((s) => s.debugVisible));
@@ -26,7 +26,7 @@ export function UILayer() {
 
   return (
     <div id="ui-layer">
-      <h1>Merry Christmas</h1>
+      <h1>{theme.title}</h1>
 
       <div className="controls-wrapper">
         <div className="btn-group">
@@ -48,7 +48,7 @@ export function UILayer() {
         <p className="hint-text">
           Drag to rotate · Scroll to zoom
           <br />
-          H hide UI · T tree · S scatter · P photo · D debug
+          H hide UI · {theme.shortcuts} · P photo · D debug
         </p>
       </div>
     </div>

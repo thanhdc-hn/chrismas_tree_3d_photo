@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { CONFIG } from '../config';
 import { chooseDelegate } from '../core/platform';
+import type { UrlOptions } from '../core/urlOptions';
 import { useUiStore } from '../hooks/useUiStore';
 import { CaptureController } from '../services/CaptureController';
 import { GestureService } from '../services/GestureService';
@@ -8,20 +9,16 @@ import { HandOverlay } from '../services/HandOverlay';
 import { useAppServices } from '../state/AppServices';
 import { SceneController } from '../three/SceneController';
 
-interface CanvasHostProps {
-  demo: boolean;
-  forcedQuality: string | null;
-  forcedDelegate: string | null;
-}
-
-export function CanvasHost({ demo, forcedQuality, forcedDelegate }: CanvasHostProps) {
-  const { appState, uiStore, controllerRef, captureRef, videoRef, overlayRef } = useAppServices();
+/** `options` must keep its identity between renders, or the scene is rebuilt. */
+export function CanvasHost({ options }: { options: UrlOptions }) {
+  const { appState, uiStore, theme, controllerRef, captureRef, videoRef, overlayRef } = useAppServices();
   const cameraAllowed = useUiStore((s) => s.cameraAllowed);
   const containerRef = useRef<HTMLDivElement>(null);
   const gesturesRef = useRef<GestureService>(null);
 
   useEffect(() => {
     if (!containerRef.current) return;
+    const { demo, forcedQuality, forcedDelegate, year, greeting } = options;
 
     const capture = new CaptureController({
       ui: uiStore,
@@ -40,6 +37,8 @@ export function CanvasHost({ demo, forcedQuality, forcedDelegate }: CanvasHostPr
         config: CONFIG,
         demo: { active: demo },
         forcedQuality,
+        year,
+        greeting,
       });
     } catch (err) {
       // Throwing from an effect would unmount the whole page
@@ -56,6 +55,7 @@ export function CanvasHost({ demo, forcedQuality, forcedDelegate }: CanvasHostPr
         ui: uiStore,
         config: CONFIG,
         delegate: chooseDelegate(forcedDelegate, navigator),
+        modeLabel: theme.modeLabel,
         pickPhoto: () => controller.pickRandomPhoto(),
         pickAdjacentPhoto: (step) => controller.pickAdjacentPhoto(step),
         camera: controller,
@@ -71,7 +71,7 @@ export function CanvasHost({ demo, forcedQuality, forcedDelegate }: CanvasHostPr
       controller.dispose();
       controllerRef.current = null;
     };
-  }, [appState, uiStore, controllerRef, captureRef, demo, forcedQuality, forcedDelegate]);
+  }, [appState, uiStore, theme, controllerRef, captureRef, options]);
 
   // Separate effect, so allowing the camera does not rebuild the scene
   useEffect(() => {

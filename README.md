@@ -90,10 +90,28 @@ Without a manifest, the app shows sample images. The tree holds up to 120 photos
 
 > ⚠️ Git ignores the photos in `public/images/`, but `npm run build` copies them into `dist/`. If you upload a `dist/` built on your computer, those photos become public.
 
+## 🎆 New Year mode
+
+Add `?year=2027` to the address. The particles form the number instead of a tree, and an open palm sets off fireworks.
+
+A countdown to midnight on January 1, in the visitor's time zone, shows under the title. The last 10 seconds fill the screen, then the fireworks start by themselves.
+
+## 💌 Greeting links
+
+Add a name and a message to share the page as a card. This works in both modes:
+
+```
+https://chrismas-tree-3d.netlify.app/?year=2027&to=Lan&msg=Happy%20New%20Year!
+```
+
+The greeting also appears on saved pictures. Names are cut at 40 characters and messages at 200. Both are part of the link, so do not put anything private in them.
+
 ## ⚙️ Settings
 
 | URL parameter | Effect |
 | --- | --- |
+| `?year=2027` | New Year mode, for any four-digit year |
+| `?to=…&msg=…` | Shows a greeting; either one is enough |
 | `?demo=1` | Cycles through tree, nebula and photo by itself, with no interface or camera |
 | `?debug=1` | Shows hand-tracking numbers and errors, useful on phones |
 | `?delegate=cpu\|gpu` | Where hand tracking runs. Phones default to `cpu`, computers to `gpu`. |
