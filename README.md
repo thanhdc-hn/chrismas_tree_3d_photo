@@ -90,15 +90,23 @@ Without a manifest, the app shows sample images. The tree holds up to 120 photos
 
 > ⚠️ Git ignores the photos in `public/images/`, but `npm run build` copies them into `dist/`. If you upload a `dist/` built on your computer, those photos become public.
 
-## 🎆 New Year mode
+## 🎉 Other occasions
 
-Add `?year=2027` to the address. The particles form the number instead of a tree, and an open palm sets off fireworks.
+| Address | What you see |
+| --- | --- |
+| `?year=2027` | **New Year:** the particles form the number |
+| `?lunar=2027` | **Lunar New Year:** the number in red and gold, with falling apricot and peach blossoms |
+| `?age=25` | **Birthday:** a cake with the age as candles. With `?age=` and no number, the candles are plain. |
 
-A countdown to midnight on January 1, in the visitor's time zone, shows under the title. The last 10 seconds fill the screen, then the fireworks start by themselves.
+In all of them an open palm sets off fireworks.
+
+**New Year and Lunar New Year** show a countdown to midnight in the visitor's time zone. The last 10 seconds fill the screen, then the fireworks start by themselves. The date of Lunar New Year follows the Vietnamese calendar, for years from 1900 to 2199.
+
+**On a birthday,** wave your hand to blow out the candles, or press **Blow Out**. Fireworks follow. Close your fist after an open palm, or press **Light Again**, to light them again.
 
 ## 💌 Greeting links
 
-Click **Create Card**, or open [`/create/`](https://chrismas-tree-3d.netlify.app/create/). Fill in a name, a message and a year, then copy the link. Fields left empty do not appear on the card, and without a year the card shows the Christmas tree.
+Click **Create Card**, or open [`/create/`](https://chrismas-tree-3d.netlify.app/create/). Pick an occasion, write a name and a message, then copy the link. Fields left empty do not appear on the card.
 
 You can also write the link yourself:
 
@@ -112,7 +120,7 @@ The greeting also appears on saved pictures. Names are cut at 40 characters and 
 
 | URL parameter | Effect |
 | --- | --- |
-| `?year=2027` | New Year mode, for any four-digit year |
+| `?year=…`, `?lunar=…`, `?age=…` | Another occasion instead of Christmas |
 | `?to=…&msg=…` | Shows a greeting; either one is enough |
 | `?demo=1` | Cycles through tree, nebula and photo by itself, with no interface or camera |
 | `?debug=1` | Shows hand-tracking numbers and errors, useful on phones |

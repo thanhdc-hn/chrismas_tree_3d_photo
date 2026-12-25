@@ -1,15 +1,15 @@
 import { useEffect, useRef } from 'react';
-import { formatCountdown } from '../core/newYear';
-import { useSecondsToYear } from '../hooks/useSecondsToYear';
+import { formatCountdown } from '../core/countdown';
+import { useSecondsUntil } from '../hooks/useSecondsUntil';
 import { useUiStore } from '../hooks/useUiStore';
 import { useAppServices } from '../state/AppServices';
 
 const FINAL_SECONDS = 10;
 
-/** Counts down to the year, then sets off the fireworks. */
-export function YearCountdown({ year }: { year: number }) {
+/** Counts down to the new year, then sets off the fireworks. */
+export function Countdown({ label, target }: { label: string; target: number }) {
   const { controllerRef } = useAppServices();
-  const seconds = useSecondsToYear(year);
+  const seconds = useSecondsUntil(target);
   const previous = useRef(seconds);
   const capturing = useUiStore((s) => s.countdown > 0);
 
@@ -21,8 +21,8 @@ export function YearCountdown({ year }: { year: number }) {
   if (seconds === 0) return null;
   if (seconds > FINAL_SECONDS) {
     return (
-      <div id="year-countdown" role="timer">
-        {year} in {formatCountdown(seconds)}
+      <div id="year-countdown" className="subtitle" role="timer">
+        {label} in {formatCountdown(seconds)}
       </div>
     );
   }

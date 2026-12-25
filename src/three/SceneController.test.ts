@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONFIG } from '../config';
+import { CHRISTMAS, type Occasion } from '../core/occasion';
 import { createAppState } from '../state/appState';
 import type { SceneContext } from './context';
 import { SceneController } from './SceneController';
@@ -50,14 +51,16 @@ function create({
   demo = false,
   forcedQuality = 'low' as string | null,
   appState = createAppState(),
-  year = null as number | null,
+  occasion = CHRISTMAS,
+  onCandles = vi.fn(),
 } = {}) {
   const controller = new SceneController(container, {
     appState,
     config: CONFIG,
     demo: { active: demo },
     forcedQuality,
-    year,
+    occasion,
+    onCandles,
   });
   return { controller, appState };
 }
@@ -258,16 +261,71 @@ describe('SceneController', () => {
     controller.dispose();
   });
 
-  describe('chế độ năm mới', () => {
+  describe('các dịp khác Giáng sinh', () => {
+    const NEW_YEAR: Occasion = { kind: 'newYear', year: 2027 };
+    const BIRTHDAY: Occasion = { kind: 'birthday', age: 25 };
     const run = (seconds: number) => {
       for (let i = 0; i < seconds * 60; i++) frame(1000 / 60);
     };
     const ctxOf = (controller: SceneController) => (controller as any).ctx as SceneContext;
-    // Snow is the first Points object, the fireworks the second
+    // What falls is the first Points object, the fireworks the second
     const fireworks = (controller: SceneController) =>
       ctxOf(controller).scene.children.filter((o): o is THREE.Points => o instanceof THREE.Points)[1];
 
-    it('không có year thì không có pháo hoa, celebrate không làm gì', () => {
+    const flames = (controller: SceneController) =>
+      ctxOf(controller).mainGroup.children.filter((o): o is THREE.Sprite => o instanceof THREE.Sprite);
+    const burning = (controller: SceneController) => flames(controller).map(({ visible }) => visible);
+
+    it('sinh nhật: vẫy tay tắt nến lần lượt theo hướng tay rồi bắn pháo hoa', () => {
+      const onCandles = vi.fn();
+      const { controller } = create({ occasion: BIRTHDAY, onCandles });
+      run(3);
+      expect(burning(controller)).toEqual([true, true]);
+      expect(fireworks(controller).visible).toBe(false);
+
+      expect(controller.blowCandles(-1)).toBe(true);
+      expect(onCandles).toHaveBeenLastCalledWith(false);
+      run(0.45);
+      expect(burning(controller)).toEqual([true, false]);
+      run(1);
+      expect(burning(controller)).toEqual([false, false]);
+      expect(fireworks(controller).visible).toBe(true);
+      // The next wave spins the cake
+      expect(controller.blowCandles(1)).toBe(false);
+      controller.dispose();
+    });
+
+    it('sinh nhật: chỉ thổi được khi bánh đã xếp, gom bánh lại thì nến cháy lại', () => {
+      const onCandles = vi.fn();
+      const { controller, appState } = create({ occasion: BIRTHDAY, onCandles });
+      run(3);
+      controller.blowCandles(1);
+      run(2);
+      appState.mode = 'SCATTER';
+      run(2);
+      expect(controller.blowCandles(1)).toBe(false);
+      appState.mode = 'TREE';
+      run(3);
+      expect(onCandles).toHaveBeenLastCalledWith(true);
+      expect(burning(controller)).toEqual([true, true]);
+      controller.dispose();
+    });
+
+    it('dịp khác không có nến để thổi', () => {
+      const { controller } = create({ occasion: NEW_YEAR });
+      expect(controller.blowCandles(1)).toBe(false);
+      expect(flames(controller)).toHaveLength(0);
+      controller.dispose();
+    });
+
+    it('dispose giải phóng ngọn lửa', () => {
+      const { controller } = create({ occasion: BIRTHDAY });
+      const disposed = flames(controller).map(({ material }) => vi.spyOn(material, 'dispose'));
+      controller.dispose();
+      disposed.forEach((dispose) => expect(dispose).toHaveBeenCalled());
+    });
+
+    it('Giáng sinh không có pháo hoa, celebrate không làm gì', () => {
       const { controller } = create();
       expect(fireworks(controller)).toBeUndefined();
       controller.celebrate();
@@ -276,7 +334,7 @@ describe('SceneController', () => {
     });
 
     it('chữ số lắc nhẹ quanh mặt trước, kể cả sau khi vẫy tay xoay', () => {
-      const { controller, appState } = create({ year: 2027 });
+      const { controller, appState } = create({ occasion: NEW_YEAR });
       appState.spinVelocity = 6;
       run(15);
       for (let i = 0; i < 600; i++) {
@@ -287,7 +345,7 @@ describe('SceneController', () => {
     });
 
     it.each(['SCATTER', 'FOCUS'] as const)('%s: có pháo hoa, hạt thu nhỏ; trở lại TREE thì hết', (mode) => {
-      const { controller, appState } = create({ year: 2027 });
+      const { controller, appState } = create({ occasion: NEW_YEAR });
       const ornamentSize = () => ctxOf(controller).particles.find((p) => p.type === 'GOLD_BOX')!.mesh.scale.x;
       run(1);
       expect(fireworks(controller).visible).toBe(false);
@@ -304,7 +362,7 @@ describe('SceneController', () => {
     });
 
     it('celebrate bắn pháo hoa 30 giây mà không đổi Mode', () => {
-      const { controller, appState } = create({ year: 2027 });
+      const { controller, appState } = create({ occasion: NEW_YEAR });
       controller.celebrate();
       run(28);
       expect(fireworks(controller).visible).toBe(true);
@@ -317,7 +375,7 @@ describe('SceneController', () => {
     it('xoay màn hình thì xếp lại chữ số cho vừa', () => {
       const widest = (controller: SceneController) =>
         Math.max(...ctxOf(controller).particles.filter((p) => p.type !== 'DUST').map((p) => Math.abs(p.posTree.x)));
-      const { controller } = create({ year: 2027 });
+      const { controller } = create({ occasion: NEW_YEAR });
       const landscape = widest(controller);
       vi.stubGlobal('innerWidth', 390);
       vi.stubGlobal('innerHeight', 844);

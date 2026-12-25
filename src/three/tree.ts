@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { OccasionKind } from '../core/occasion';
 import type { ParticleType } from '../types';
 import type { SceneContext } from './context';
 import { Particle } from './particle';
@@ -13,8 +14,25 @@ interface OrnamentKind {
   weight: number;
 }
 
+interface Palette {
+  /** Shares of BOX, GOLD_BOX, GOLD_SPHERE, RED and CANE; they add up to 1. */
+  weights: [number, number, number, number, number];
+  /** Replace the green boxes and the red baubles. */
+  box?: number;
+  bauble?: number;
+}
+
+// Numbers need few dark green boxes to stay easy to read
+const PALETTES: Record<OccasionKind, Palette> = {
+  christmas: { weights: [0.4, 0.3, 0.22, 0.05, 0.03] },
+  newYear: { weights: [0.05, 0.4, 0.4, 0.12, 0.03] },
+  lunar: { weights: [0, 0.33, 0.35, 0.32, 0] },
+  birthday: { weights: [0.18, 0.2, 0.32, 0.3, 0], box: 0x2a6fb0, bauble: 0xc72c68 },
+};
+
 export function createTree(ctx: SceneContext): Star {
   const { colors, particles } = ctx.config;
+  const { weights, box: boxColor = colors.deepGreen, bauble = colors.accentRed } = PALETTES[ctx.occasion.kind];
 
   const caneCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, -0.5, 0),
@@ -36,14 +54,14 @@ export function createTree(ctx: SceneContext): Star {
     emissiveIntensity: 0.3,
   });
   const green = new THREE.MeshStandardMaterial({
-    color: colors.deepGreen,
+    color: boxColor,
     metalness: 0.2,
     roughness: 0.8,
     emissive: 0x002200,
     emissiveIntensity: 0.2,
   });
   const red = new THREE.MeshPhysicalMaterial({
-    color: colors.accentRed,
+    color: bauble,
     metalness: 0.3,
     roughness: 0.2,
     clearcoat: 1.0,
@@ -51,15 +69,14 @@ export function createTree(ctx: SceneContext): Star {
   });
   const caneStripes = new THREE.MeshStandardMaterial({ map: createCaneTexture(), roughness: 0.4 });
 
-  // Weights add up to 1. Dark green would make the number hard to read.
-  const festive = ctx.year !== null;
-  const kinds: OrnamentKind[] = [
-    { type: 'BOX', geometry: box, material: green, weight: festive ? 0.05 : 0.4 },
-    { type: 'GOLD_BOX', geometry: box, material: gold, weight: festive ? 0.4 : 0.3 },
-    { type: 'GOLD_SPHERE', geometry: sphere, material: gold, weight: festive ? 0.4 : 0.22 },
-    { type: 'RED', geometry: sphere, material: red, weight: festive ? 0.12 : 0.05 },
-    { type: 'CANE', geometry: cane, material: caneStripes, weight: 0.03 },
+  const allKinds: OrnamentKind[] = [
+    { type: 'BOX', geometry: box, material: green, weight: weights[0] },
+    { type: 'GOLD_BOX', geometry: box, material: gold, weight: weights[1] },
+    { type: 'GOLD_SPHERE', geometry: sphere, material: gold, weight: weights[2] },
+    { type: 'RED', geometry: sphere, material: red, weight: weights[3] },
+    { type: 'CANE', geometry: cane, material: caneStripes, weight: weights[4] },
   ];
+  const kinds = allKinds.filter(({ weight }) => weight > 0);
 
   // InstancedMesh needs its capacity up front
   const counts = rollKinds(kinds, particles.count);
@@ -78,7 +95,7 @@ export function createTree(ctx: SceneContext): Star {
   });
 
   const star = createStar(particles.treeHeight);
-  star.visible = !festive;
+  star.visible = ctx.occasion.kind === 'christmas';
   ctx.mainGroup.add(star);
   return star;
 }

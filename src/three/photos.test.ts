@@ -24,7 +24,7 @@ function createContext(maxCount = CONFIG.photos.maxCount): SceneContext {
     particles: [],
     instancedMeshes: [],
     config,
-    year: null,
+    occasion: { kind: 'christmas' },
     layoutPhotos: (count) => computePhotoPositions(count, { ...config.particles, loops: config.photos.loops }),
   };
 }

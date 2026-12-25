@@ -17,6 +17,8 @@ vi.mock('./three/SceneController', () => ({
     pickAdjacentPhoto = vi.fn((step: number): any => (step > 0 ? 'next' : 'previous'));
     saveImage = vi.fn(async () => true);
     celebrate = vi.fn();
+    blowCandles = vi.fn(() => true);
+    lightCandles = vi.fn();
     dispose = vi.fn(() => this.canvas.remove());
     constructor(
       container: HTMLElement,
@@ -379,7 +381,7 @@ describe('tham số URL', () => {
     render(<App />);
     expect(document.querySelector('h1')?.textContent).toBe('Happy New Year');
     expect(screen.getByText('Gathers the particles into 2027')).toBeTruthy();
-    expect(mocks.controllers[0].deps.year).toBe(2027);
+    expect(mocks.controllers[0].deps.occasion).toEqual({ kind: 'newYear', year: 2027 });
     expect(live(mocks.gestures)[0].deps.modeLabel.SCATTER).toBe('Open palm · Fireworks');
   });
 
@@ -387,8 +389,46 @@ describe('tham số URL', () => {
     setUrl('?year=abc');
     render(<App />);
     expect(screen.getByText('Merry Christmas')).toBeTruthy();
-    expect(mocks.controllers[0].deps.year).toBeNull();
+    expect(mocks.controllers[0].deps.occasion).toEqual({ kind: 'christmas' });
     expect(byId('year-countdown')).toBeNull();
+  });
+
+  it('lunar dùng tên Lunar New Year và đếm ngược tới ngày đầu năm âm lịch', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2027, 1, 5));
+    setUrl('?lunar=2027');
+    render(<App />);
+    expect(document.querySelector('h1')?.textContent).toBe('Happy Lunar New Year');
+    expect(byId('year-countdown')?.textContent).toBe('Lunar New Year in 1d 00:00:00');
+    expect(byId('create-card-link')?.getAttribute('href')).toBe('/create/?lunar=2027');
+  });
+
+  it('age: vẫy tay và nút đều thổi nến, thổi xong thì cho thắp lại', () => {
+    setUrl('?age=25');
+    render(<App />);
+    const [controller] = mocks.controllers;
+    const button = byId('candles-btn')!;
+    expect(live(mocks.gestures)[0].deps.onWave(-1)).toBe(true);
+    expect(controller.blowCandles).toHaveBeenLastCalledWith(-1);
+
+    expect(button.textContent).toBe('Blow Out');
+    fireEvent.click(button);
+    expect(controller.blowCandles).toHaveBeenLastCalledWith(1);
+
+    act(() => controller.deps.onCandles(false));
+    expect(button.textContent).toBe('Light Again');
+    fireEvent.click(button);
+    expect(controller.lightCandles).toHaveBeenCalledTimes(1);
+  });
+
+  it('bấm thổi khi đang xem ảnh thì gom bánh lại trước', () => {
+    setUrl('?age=25');
+    render(<App />);
+    mocks.controllers[0].blowCandles.mockReturnValue(false);
+    press('p');
+    expect(appState().mode).toBe('FOCUS');
+    fireEvent.click(byId('candles-btn')!);
+    expect(appState()).toMatchObject({ mode: 'TREE', focusTarget: null });
   });
 
   describe('đếm ngược năm mới', () => {

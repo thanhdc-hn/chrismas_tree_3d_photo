@@ -18,7 +18,7 @@ export function CanvasHost({ options }: { options: UrlOptions }) {
 
   useEffect(() => {
     if (!containerRef.current) return;
-    const { demo, forcedQuality, forcedDelegate, year, greeting } = options;
+    const { demo, forcedQuality, forcedDelegate, occasion, greeting } = options;
 
     const capture = new CaptureController({
       ui: uiStore,
@@ -37,7 +37,8 @@ export function CanvasHost({ options }: { options: UrlOptions }) {
         config: CONFIG,
         demo: { active: demo },
         forcedQuality,
-        year,
+        occasion,
+        onCandles: (candlesLit) => uiStore.patch({ candlesLit }),
         greeting,
       });
     } catch (err) {
@@ -58,6 +59,7 @@ export function CanvasHost({ options }: { options: UrlOptions }) {
         modeLabel: theme.modeLabel,
         pickPhoto: () => controller.pickRandomPhoto(),
         pickAdjacentPhoto: (step) => controller.pickAdjacentPhoto(step),
+        onWave: (direction) => controller.blowCandles(direction),
         camera: controller,
         capture,
       });

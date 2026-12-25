@@ -1,6 +1,7 @@
 import type { Mode } from '../types';
+import type { Occasion } from './occasion';
 
-/** Texts that differ between Christmas and New Year. */
+/** Texts that differ between occasions. */
 export interface Theme {
   title: string;
   guideTitle: string;
@@ -23,16 +24,38 @@ const CHRISTMAS: Theme = {
   imagePrefix: 'christmas-tree',
 };
 
-export function themeFor(year: number | null): Theme {
-  if (year === null) return CHRISTMAS;
+export function themeFor(occasion: Occasion): Theme {
+  switch (occasion.kind) {
+    case 'christmas':
+      return CHRISTMAS;
+    case 'newYear':
+      return { ...withFireworks(String(occasion.year)), title: 'Happy New Year', imagePrefix: `new-year-${occasion.year}` };
+    case 'lunar':
+      return {
+        ...withFireworks(String(occasion.year)),
+        title: 'Happy Lunar New Year',
+        imagePrefix: `lunar-new-year-${occasion.year}`,
+      };
+    case 'birthday':
+      return {
+        ...withFireworks('cake'),
+        title: 'Happy Birthday',
+        guideTitle: 'Control the Cake by Hand',
+        fistEffect: 'Gathers the particles into a cake and lights the candles',
+        waveEffect: 'Blows out the candles, then spins the cake',
+        imagePrefix: 'birthday',
+      };
+  }
+}
+
+function withFireworks(shape: string): Theme {
   return {
-    title: 'Happy New Year',
-    guideTitle: `Control ${year} by Hand`,
-    fistEffect: `Gathers the particles into ${year}`,
+    ...CHRISTMAS,
+    guideTitle: `Control ${shape} by Hand`,
+    fistEffect: `Gathers the particles into ${shape}`,
     palmEffect: 'Sets off fireworks; move your hand to turn the view',
     waveEffect: 'Spins the number',
-    shortcuts: `T ${year} · S fireworks`,
-    modeLabel: { TREE: `Fist · ${year}`, SCATTER: 'Open palm · Fireworks', FOCUS: 'Point · Photo' },
-    imagePrefix: `new-year-${year}`,
+    shortcuts: `T ${shape} · S fireworks`,
+    modeLabel: { TREE: `Fist · ${shape}`, SCATTER: 'Open palm · Fireworks', FOCUS: 'Point · Photo' },
   };
 }

@@ -23,9 +23,10 @@ afterEach(() => {
 
 it('copy đúng link đang hiện, báo Copied rồi trở lại', async () => {
   render(<CardForm />);
+  type('Occasion', 'newYear');
+  type('Year', '2027');
   type('Name', 'Lan');
   type('Message', 'Chúc mừng năm mới');
-  type('Year', '2027');
   await clickCopy();
 
   const link = writeText.mock.calls[0][0] as string;
@@ -40,6 +41,7 @@ it('copy đúng link đang hiện, báo Copied rồi trở lại', async () => {
 
 it('năm gõ dở thì báo lỗi, không cho copy và xem thử', async () => {
   render(<CardForm />);
+  type('Occasion', 'newYear');
   type('Year', '202');
   expect(screen.getByText(/four-digit year/)).toBeTruthy();
   expect(copyButton().disabled).toBe(true);
@@ -47,8 +49,28 @@ it('năm gõ dở thì báo lỗi, không cho copy và xem thử', async () => {
   fireEvent.submit(document.getElementById('card-form')!);
   expect(writeText).not.toHaveBeenCalled();
 
-  type('Year', '');
+  type('Year', '2027');
   expect(copyButton().disabled).toBe(false);
+});
+
+it('đổi dịp thì đổi ô số; năm điền sẵn, tuổi được để trống', () => {
+  vi.setSystemTime(new Date(2027, 0, 10));
+  render(<CardForm />);
+  expect(screen.queryByLabelText('Year')).toBeNull();
+
+  type('Occasion', 'newYear');
+  expect(field('Year').value).toBe('2028');
+  type('Occasion', 'lunar');
+  expect(field('Year').value).toBe('2027');
+  expect(new URL(field('Link').value).search).toBe('?lunar=2027');
+
+  type('Occasion', 'birthday');
+  expect(new URL(field('Link').value).search).toBe('?age=');
+  type('Age', '25');
+  expect(new URL(field('Link').value).search).toBe('?age=25');
+
+  type('Occasion', 'christmas');
+  expect(new URL(field('Link').value).search).toBe('');
 });
 
 it('trình duyệt chặn copy thì chọn sẵn link và báo cho người dùng', async () => {
@@ -61,8 +83,9 @@ it('trình duyệt chặn copy thì chọn sẵn link và báo cho người dùn
   expect(input.value.slice(input.selectionStart!, input.selectionEnd!)).toBe(input.value);
 });
 
-it('mở từ chế độ năm mới thì điền sẵn năm', () => {
-  window.history.replaceState(null, '', '/create/?year=2027');
+it('mở từ một dịp thì chọn sẵn dịp đó', () => {
+  window.history.replaceState(null, '', '/create/?age=25');
   render(<CardForm />);
-  expect(field('Year').value).toBe('2027');
+  expect(field('Occasion').value).toBe('birthday');
+  expect(field('Age').value).toBe('25');
 });

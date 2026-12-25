@@ -1,4 +1,5 @@
 import { useLayoutEffect, type ChangeEvent } from 'react';
+import { occasionParam, type Occasion } from '../core/occasion';
 import { useOnboarding } from '../hooks/useOnboarding';
 import { useUiStore } from '../hooks/useUiStore';
 import { useAppServices } from '../state/AppServices';
@@ -11,7 +12,8 @@ function useBodyClass(name: string, active: boolean): void {
   }, [name, active]);
 }
 
-export function UILayer({ year }: { year: number | null }) {
+export function UILayer({ occasion }: { occasion: Occasion }) {
+  const param = occasionParam(occasion);
   const { controllerRef, theme } = useAppServices();
   const { openOnboarding } = useOnboarding();
   useBodyClass('ui-hidden-all', useUiStore((s) => s.uiHidden));
@@ -26,7 +28,7 @@ export function UILayer({ year }: { year: number | null }) {
 
   return (
     <div id="ui-layer">
-      <h1>{theme.title}</h1>
+      <h1 className={theme.title.length > 16 ? 'long-title' : undefined}>{theme.title}</h1>
 
       <div className="controls-wrapper">
         <div className="btn-group">
@@ -44,7 +46,7 @@ export function UILayer({ year }: { year: number | null }) {
           <button className="upload-btn" id="help-btn" type="button" onClick={openOnboarding}>
             Controls
           </button>
-          <a className="upload-btn" id="create-card-link" href={`/create/${year === null ? '' : `?year=${year}`}`}>
+          <a className="upload-btn" id="create-card-link" href={`/create/${param ? `?${param.join('=')}` : ''}`}>
             Create Card
           </a>
         </div>

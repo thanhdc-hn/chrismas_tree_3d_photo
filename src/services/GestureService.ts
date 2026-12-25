@@ -32,6 +32,8 @@ export interface GestureDeps {
   pickPhoto: () => Object3D | null;
   pickAdjacentPhoto: (step: -1 | 1) => Object3D | null;
   camera: { readonly cameraDistance: number; zoomTo: (distance: number) => void };
+  /** Returns true when the wave did something else than spin. */
+  onWave?: (direction: -1 | 1) => boolean;
   capture: { readonly locked: boolean; startCountdown: () => void };
 }
 
@@ -219,6 +221,10 @@ export class GestureService {
         this.notify('Two hands · Zoom', now);
         break;
       case 'spin':
+        if (this.deps.onWave?.(action.wave.direction)) {
+          this.notify('Wave · Candles out', now);
+          break;
+        }
         appState.spinVelocity = addWaveSpin(appState.spinVelocity, action.wave, config.gestures.spin);
         this.notify(action.wave.direction === 1 ? 'Wave · Spin right' : 'Wave · Spin left', now);
         break;

@@ -10,7 +10,7 @@ const WATERMARK = 'github.com/Timo8848/gesture-Christmas_tree-3d_with_photo';
 export async function saveImage(
   composer: EffectComposer,
   renderer: WebGLRenderer,
-  { title, imagePrefix }: Theme,
+  theme: Theme,
   greeting: Greeting | null,
 ): Promise<boolean> {
   const source = renderer.domElement;
@@ -19,7 +19,7 @@ export async function saveImage(
   composer.render();
   const { canvas, ctx } = createCanvas2D(source.width, source.height);
   ctx.drawImage(source, 0, 0);
-  drawTitle(ctx, canvas.width, canvas.height, title);
+  drawTitle(ctx, canvas.width, canvas.height, theme.title);
   if (greeting) drawGreeting(ctx, canvas.width, canvas.height, greeting);
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
@@ -31,7 +31,7 @@ export async function saveImage(
   // iOS Safari ignores the download attribute, so open a tab to save from
   const saved = isIOS(navigator)
     ? window.open(url, '_blank') !== null // null when the popup is blocked
-    : clickDownload(url, `${imagePrefix}-${stamp}.png`);
+    : clickDownload(url, `${theme.imagePrefix}-${stamp}.png`);
 
   // Give the browser time to read the blob
   setTimeout(() => URL.revokeObjectURL(url), 10000);

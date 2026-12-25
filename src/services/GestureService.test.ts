@@ -69,7 +69,7 @@ function setup() {
   const pickAdjacentPhoto = vi.fn((_step: -1 | 1) => new Object3D());
   const camera = { cameraDistance: 50, zoomTo: vi.fn() };
   const capture = { locked: false, startCountdown: vi.fn() };
-  const { modeLabel } = themeFor(null);
+  const { modeLabel } = themeFor({ kind: 'christmas' });
   const deps = { appState, ui, config: CONFIG, delegate: 'GPU' as const, modeLabel, pickPhoto, pickAdjacentPhoto, camera, capture };
   const service = new GestureService(deps);
   const overlay = { draw: vi.fn(), clear: vi.fn() };
@@ -237,6 +237,18 @@ describe('cử chỉ', () => {
       expect(app.ui.getState().status).toBe('Wave · Spin right');
       app.show(null, 30);
       expect(app.ui.getState().status).toBe('No hand detected');
+    });
+
+    it('onWave nhận cú vẫy thì không xoay nữa', async () => {
+      const app = setup();
+      const onWave = vi.fn(() => true);
+      Object.assign((app.service as any).deps, { onWave });
+      await app.start();
+      app.show(OPEN, 2);
+      swipe(OPEN, -0.8, app);
+      expect(onWave).toHaveBeenCalledWith(1);
+      expect(app.appState.spinVelocity).toBe(0);
+      expect(app.ui.getState().status).toBe('Wave · Candles out');
     });
 
     it('khi FOCUS thì vẫy không có tác dụng, nghiêng ngón trỏ mới đổi ảnh', async () => {

@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { DEMO_SEQUENCE, INITIAL_DEMO_STATE, advanceDemo, type DemoState } from '../core/demoSequence';
+import { computeCakeLayout, computeCakePhotoPositions, computeCakePositions, type CakeLayout } from '../core/cakeLayout';
+import type { Point } from '../core/digits';
 import type { Greeting } from '../core/greeting';
+import { CHRISTMAS, type Occasion, type OccasionKind } from '../core/occasion';
 import { computePhotoPositions } from '../core/photoLayout';
 import { resolveTier, type DeviceEnv } from '../core/quality';
 import { decay } from '../core/spin';
@@ -9,13 +12,14 @@ import { clampDelta } from '../core/time';
 import { computeYearPhotoPositions, computeYearPositions } from '../core/yearLayout';
 import { wheelZoom } from '../core/zoom';
 import type { AppState, Config, ResolvedConfig } from '../types';
+import { createCake, type Cake } from './cake';
 import { saveImage } from './capture';
 import type { SceneContext } from './context';
+import { createFalling, type Falling } from './falling';
 import { createFireworks, type Fireworks } from './fireworks';
 import { updateParticles } from './particle';
 import { PhotoManager } from './photos';
 import { createStage, resizeStage, type Stage } from './scene';
-import { createSnow, type Snow } from './snow';
 import { createDust, createTree, updateStar, type Star } from './tree';
 import { damp } from './utils';
 
@@ -24,14 +28,17 @@ const TURN_EASING = 15;
 
 const CELEBRATION_SECONDS = 30;
 
+const SKY: Partial<Record<OccasionKind, number>> = { lunar: 0x1f060a, birthday: 0x130a26 };
+
 export interface SceneDeps {
   appState: AppState;
   config: Config;
   demo: { active: boolean };
   /** The ?quality= URL value; invalid values fall back to detection. */
   forcedQuality: string | null;
-  /** Set to show this number and fireworks instead of the tree and nebula. */
-  year?: number | null;
+  occasion?: Occasion;
+  /** Called when the birthday candles are lit or blown out. */
+  onCandles?: (lit: boolean) => void;
   /** Drawn on saved pictures. */
   greeting?: Greeting | null;
 }
@@ -43,7 +50,10 @@ export class SceneController {
   private readonly stage: Stage;
   private readonly ctx: SceneContext;
   private readonly star: Star;
-  private readonly snow: Snow;
+  private readonly falling: Falling;
+  private readonly cake: Cake | null;
+  private readonly onCandles: (lit: boolean) => void;
+  private gathered = true;
   private readonly fireworks: Fireworks | null;
   private readonly greeting: Greeting | null;
   private celebrationLeft = 0;
@@ -55,11 +65,12 @@ export class SceneController {
 
   constructor(
     private readonly container: HTMLElement,
-    { appState, config, demo, forcedQuality, year = null, greeting = null }: SceneDeps,
+    { appState, config, demo, forcedQuality, occasion = CHRISTMAS, onCandles = () => {}, greeting = null }: SceneDeps,
   ) {
     this.appState = appState;
     this.greeting = greeting;
-    const resolved = resolveConfig(config, forcedQuality);
+    this.onCandles = onCandles;
+    const resolved = resolveConfig(config, forcedQuality, SKY[occasion.kind]);
 
     this.stage = createStage(container, resolved, appState);
     const { scene, camera, mainGroup } = this.stage;
@@ -71,18 +82,28 @@ export class SceneController {
       particles: [],
       instancedMeshes: [],
       config: resolved,
-      year,
-      layoutPhotos: (count) =>
-        year === null
-          ? computePhotoPositions(count, { ...resolved.particles, loops: resolved.photos.loops })
-          : computeYearPhotoPositions(count, camera.aspect),
+      occasion,
+      layoutPhotos: (count) => {
+        switch (occasion.kind) {
+          case 'christmas':
+            return computePhotoPositions(count, { ...resolved.particles, loops: resolved.photos.loops });
+          case 'birthday':
+            return computeCakePhotoPositions(count, this.cakeLayout(occasion.age));
+          default:
+            return computeYearPhotoPositions(count, camera.aspect);
+        }
+      },
     };
 
     this.star = createTree(this.ctx);
     createDust(this.ctx);
-    this.layoutYear();
-    this.snow = createSnow(this.ctx);
-    this.fireworks = year === null ? null : createFireworks(this.ctx);
+    this.cake =
+      occasion.kind === 'birthday'
+        ? createCake(this.ctx, this.cakeLayout(occasion.age), () => this.celebrate())
+        : null;
+    this.layoutOrnaments();
+    this.falling = createFalling(this.ctx);
+    this.fireworks = occasion.kind === 'christmas' ? null : createFireworks(this.ctx);
     this.photos = new PhotoManager(this.ctx, () => {
       if (appState.mode === 'FOCUS') appState.focusTarget = this.pickRandomPhoto();
     });
@@ -114,15 +135,30 @@ export class SceneController {
     this.zoomTarget = distance;
   }
 
-  /** Fireworks around the number, whatever the mode. Does nothing in Christmas mode. */
+  /** Fireworks, whatever the mode. Does nothing at Christmas. */
   celebrate(): void {
     this.celebrationLeft = CELEBRATION_SECONDS;
+  }
+
+  /** Returns false when there are no burning candles in view. */
+  blowCandles(direction: -1 | 1): boolean {
+    if (!this.cake?.lit || this.appState.mode !== 'TREE') return false;
+    this.cake.blow(direction);
+    this.onCandles(false);
+    return true;
+  }
+
+  lightCandles(): void {
+    if (!this.cake || this.cake.lit) return;
+    this.cake.light();
+    this.celebrationLeft = 0;
+    this.onCandles(true);
   }
 
   async saveImage(): Promise<boolean> {
     if (this.disposed) return false;
     const { composer, renderer } = this.stage;
-    return saveImage(composer, renderer, themeFor(this.ctx.year), this.greeting);
+    return saveImage(composer, renderer, themeFor(this.ctx.occasion), this.greeting);
   }
 
   dispose(): void {
@@ -152,16 +188,29 @@ export class SceneController {
 
   private readonly onResize = (): void => {
     resizeStage(this.stage);
-    if (this.ctx.year === null) return;
-    this.layoutYear();
+    if (this.ctx.occasion.kind === 'christmas') return;
+    this.layoutOrnaments();
     this.photos.queueLayout();
   };
 
-  private layoutYear(): void {
-    const { year, camera, particles } = this.ctx;
-    if (year === null) return;
+  private cakeLayout(age: number | null): CakeLayout {
+    return computeCakeLayout(age, this.stage.camera.aspect);
+  }
+
+  /** Fits the number or cake to the screen. The tree is laid out by the particles themselves. */
+  private layoutOrnaments(): void {
+    const { occasion, camera, particles } = this.ctx;
+    if (occasion.kind === 'christmas') return;
     const ornaments = particles.filter(({ type }) => type !== 'PHOTO' && type !== 'DUST');
-    const positions = computeYearPositions(year, ornaments.length, camera.aspect);
+
+    let positions: Point[];
+    if (occasion.kind === 'birthday') {
+      const layout = this.cakeLayout(occasion.age);
+      this.cake?.setLayout(layout);
+      positions = computeCakePositions(layout, ornaments.length);
+    } else {
+      positions = computeYearPositions(occasion.year, ornaments.length, camera.aspect);
+    }
     ornaments.forEach(({ posTree }, i) => {
       const { x, y, z } = positions[i];
       posTree.set(x, y, z);
@@ -190,7 +239,8 @@ export class SceneController {
     ctx.mainGroup.updateMatrixWorld(true);
 
     updateParticles(ctx, dt, appState.mode, appState.focusTarget);
-    this.snow.update(dt);
+    this.falling.update(dt);
+    this.updateCake(dt);
     updateStar(this.star, ctx);
     this.fireworks?.update(dt, appState.mode !== 'TREE' || this.celebrationLeft > 0);
     this.celebrationLeft = Math.max(this.celebrationLeft - dt, 0);
@@ -199,6 +249,14 @@ export class SceneController {
     stage.controls.update();
     stage.composer.render();
   };
+
+  private updateCake(dt: number): void {
+    const gathered = this.appState.mode === 'TREE';
+    // A cake that comes back together gets fresh candles
+    if (gathered && !this.gathered) this.lightCandles();
+    this.gathered = gathered;
+    this.cake?.update(dt, gathered);
+  }
 
   private updateDemo(dt: number): void {
     if (!this.demo) return;
@@ -233,8 +291,8 @@ export class SceneController {
 
     if (mode === 'SCATTER' && hand.detected) {
       rotation.x += (hand.y * Math.PI * 0.25 - rotation.x) * 3.0 * dt;
-    } else if (!userControllingCamera && mode === 'TREE' && this.ctx.year !== null) {
-      this.swayYear(dt);
+    } else if (!userControllingCamera && mode === 'TREE' && this.ctx.occasion.kind !== 'christmas') {
+      this.sway(dt);
     } else if (!userControllingCamera) {
       rotation.y += (mode === 'TREE' ? 0.3 : 0.1) * dt;
       if (mode === 'TREE') rotation.x -= rotation.x * 2.0 * dt;
@@ -257,11 +315,11 @@ export class SceneController {
     this.ctx.mainGroup.rotation.x = rotation.x;
   }
 
-  /** Sways instead of spinning, because the number reads backwards from behind. */
-  private swayYear(dt: number): void {
+  /** Sways instead of spinning, because numbers read backwards from behind. */
+  private sway(dt: number): void {
     const { rotation, spinVelocity } = this.appState;
     rotation.x -= rotation.x * 2.0 * dt;
-    // Let a wave spin the number first
+    // Let a wave spin the shape first
     if (Math.abs(spinVelocity) > 1) return;
     const fullTurn = Math.PI * 2;
     const front = Math.round(rotation.y / fullTurn) * fullTurn;
@@ -270,7 +328,7 @@ export class SceneController {
   }
 }
 
-function resolveConfig(config: Config, forcedQuality: string | null): ResolvedConfig {
+function resolveConfig(config: Config, forcedQuality: string | null, sky = config.colors.bg): ResolvedConfig {
   const tier = resolveTier(forcedQuality, readDeviceEnv());
   const { pixelRatio, ...counts } = config.quality[tier];
   console.info(
@@ -279,6 +337,7 @@ function resolveConfig(config: Config, forcedQuality: string | null): ResolvedCo
   );
   return {
     ...config,
+    colors: { ...config.colors, bg: sky, fog: sky },
     particles: { ...config.particles, ...counts },
     render: { pixelRatio },
     activeQuality: tier,
@@ -296,6 +355,11 @@ function readDeviceEnv(): DeviceEnv {
 function disposeObjectTree(root: THREE.Object3D): void {
   root.traverse((object) => {
     if (object instanceof THREE.InstancedMesh) object.dispose();
+    if (object instanceof THREE.Sprite) {
+      // All sprites share one geometry inside three.js
+      object.material.map?.dispose();
+      object.material.dispose();
+    }
     if (!(object instanceof THREE.Mesh || object instanceof THREE.Points)) return;
 
     object.geometry.dispose();

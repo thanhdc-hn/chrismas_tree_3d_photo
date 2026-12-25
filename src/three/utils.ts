@@ -52,6 +52,56 @@ export function createSnowflakeTexture(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(canvas);
 }
 
+/** White, so vertex colors can tint it. */
+export function createBlossomTexture(): THREE.CanvasTexture {
+  const { canvas, ctx } = createCanvas2D(64, 64);
+  ctx.translate(32, 32);
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < 5; i++) {
+    ctx.rotate((Math.PI * 2) / 5);
+    ctx.beginPath();
+    ctx.ellipse(0, -17, 10, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#a05a2c';
+  ctx.beginPath();
+  ctx.arc(0, 0, 6, 0, Math.PI * 2);
+  ctx.fill();
+  return new THREE.CanvasTexture(canvas);
+}
+
+/** White, so vertex colors can tint it. */
+export function createConfettiTexture(): THREE.CanvasTexture {
+  const { canvas, ctx } = createCanvas2D(32, 32);
+  ctx.translate(16, 16);
+  ctx.rotate(0.5);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(-11, -6, 22, 12);
+  return new THREE.CanvasTexture(canvas);
+}
+
+export function createFlameTexture(): THREE.CanvasTexture {
+  const { canvas, ctx } = createCanvas2D(64, 128);
+  const gradient = ctx.createRadialGradient(32, 88, 2, 32, 80, 60);
+  gradient.addColorStop(0, '#fff6d0');
+  gradient.addColorStop(0.3, '#ffc64a');
+  gradient.addColorStop(0.7, '#ff7a1a');
+  gradient.addColorStop(1, '#a02800');
+  ctx.fillStyle = gradient;
+  ctx.shadowColor = '#ff8a20';
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.moveTo(32, 10);
+  ctx.bezierCurveTo(40, 45, 54, 65, 54, 88);
+  ctx.bezierCurveTo(54, 106, 44, 116, 32, 116);
+  ctx.bezierCurveTo(20, 116, 10, 106, 10, 88);
+  ctx.bezierCurveTo(10, 65, 24, 45, 32, 10);
+  ctx.fill();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 export function createPlaceholderTexture(index: number): THREE.CanvasTexture {
   const size = 256;
   const { canvas, ctx } = createCanvas2D(size, size);

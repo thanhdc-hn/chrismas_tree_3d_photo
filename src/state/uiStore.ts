@@ -15,6 +15,8 @@ export interface UiState {
   countdown: number;
   /** The V sign could not save, so ask for a click. */
   saveHint: boolean;
+  /** Whether the birthday candles burn. */
+  candlesLit: boolean;
 }
 
 export interface UiStore {
@@ -38,6 +40,7 @@ export function createUiStore(initial: Partial<UiState> = {}): UiStore {
     saveState: 'idle',
     countdown: 0,
     saveHint: false,
+    candlesLit: true,
     ...initial,
   };
   const listeners = new Set<() => void>();

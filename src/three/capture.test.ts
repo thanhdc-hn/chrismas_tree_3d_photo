@@ -1,6 +1,7 @@
 import type { WebGLRenderer } from 'three';
 import type { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { CHRISTMAS, type Occasion } from '../core/occasion';
 import { themeFor } from '../core/theme';
 import { saveImage } from './capture';
 
@@ -33,15 +34,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function save(year: number | null, greeting: Parameters<typeof saveImage>[3]) {
+function save(occasion: Occasion, greeting: Parameters<typeof saveImage>[3]) {
   const domElement = Object.assign(document.createElement('canvas'), SIZE);
   const composer = { render: vi.fn() } as unknown as EffectComposer;
-  return saveImage(composer, { domElement } as unknown as WebGLRenderer, themeFor(year), greeting);
+  return saveImage(composer, { domElement } as unknown as WebGLRenderer, themeFor(occasion), greeting);
 }
 
 it('ảnh năm mới có tiêu đề, tên và lời chúc xuống dòng, tất cả nằm trong ảnh', async () => {
   const message = 'Chúc mừng năm mới, sức khỏe dồi dào, vạn sự như ý, an khang thịnh vượng';
-  expect(await save(2027, { to: 'Lan', message })).toBe(true);
+  expect(await save({ kind: 'newYear', year: 2027 }, { to: 'Lan', message })).toBe(true);
 
   const texts = drawn.map(({ text }) => text);
   expect(texts).toContain('Happy New Year');
@@ -56,7 +57,7 @@ it('ảnh năm mới có tiêu đề, tên và lời chúc xuống dòng, tất 
 });
 
 it('ảnh Giáng sinh không có lời chúc vẫn như cũ', async () => {
-  expect(await save(null, null)).toBe(true);
+  expect(await save(CHRISTMAS, null)).toBe(true);
   expect(drawn.map(({ text }) => text)).toEqual(['Merry Christmas', expect.stringContaining('Timo8848')]);
   expect(downloads[0]).toMatch(/^christmas-tree-.*\.png$/);
 });

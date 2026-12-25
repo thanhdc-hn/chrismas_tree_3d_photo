@@ -1,5 +1,6 @@
 import type { Clock, Group, InstancedMesh, PerspectiveCamera, Scene } from 'three';
-import type { Point } from '../core/yearLayout';
+import type { Point } from '../core/digits';
+import type { Occasion } from '../core/occasion';
 import type { ResolvedConfig } from '../types';
 import type { Particle } from './particle';
 
@@ -12,7 +13,6 @@ export interface SceneContext {
   particles: Particle[];
   instancedMeshes: InstancedMesh[];
   config: ResolvedConfig;
-  /** Set in New Year mode, where the particles form this number instead of a tree. */
-  year: number | null;
+  occasion: Occasion;
   layoutPhotos: (count: number) => Point[];
 }

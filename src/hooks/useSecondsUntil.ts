@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { msUntilYear } from '../core/newYear';
 
-/** Whole seconds left, rounded up so that 0 means the year has started. */
-export function useSecondsToYear(year: number): number {
+/** Whole seconds left, rounded up so that 0 means the moment has come. */
+export function useSecondsUntil(target: number): number {
   const [now, setNow] = useState(Date.now);
-  const left = msUntilYear(year, now);
+  const left = Math.max(target - now, 0);
 
   useEffect(() => {
     if (left === 0) return;

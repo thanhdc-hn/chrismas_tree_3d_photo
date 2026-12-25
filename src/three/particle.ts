@@ -17,7 +17,7 @@ export interface InstanceSlot {
 }
 
 export class Particle {
-  /** Place in the gathered shape: the tree, or the number in New Year mode. */
+  /** Place in the gathered shape: the tree, or a number or cake on other occasions. */
   readonly posTree = new THREE.Vector3();
   readonly posScatter = new THREE.Vector3();
   private readonly baseScale: number;
@@ -87,14 +87,14 @@ export class Particle {
       mesh.rotation.y += this.spinSpeed.y * dt;
       mesh.rotation.z += this.spinSpeed.z * dt;
     } else if (mode === 'TREE') {
-      if (this.type === 'PHOTO' && ctx.year === null) {
+      if (this.type === 'PHOTO' && ctx.occasion.kind === 'christmas') {
         mesh.lookAt(0, mesh.position.y, 0);
         mesh.rotateY(Math.PI);
       } else {
         const k = damp(1.0, dt);
         mesh.rotation.x = THREE.MathUtils.lerp(mesh.rotation.x, 0, k);
         mesh.rotation.z = THREE.MathUtils.lerp(mesh.rotation.z, 0, k);
-        // Photos around the number face the viewer
+        // Photos around a number or cake face the viewer
         if (this.type === 'PHOTO') mesh.rotation.y = THREE.MathUtils.lerp(mesh.rotation.y, 0, k);
         else mesh.rotation.y += 0.5 * dt;
       }
@@ -111,16 +111,17 @@ export class Particle {
     }
   }
 
-  private targetScale({ clock, year }: SceneContext, mode: Mode, isFocused: boolean): number {
+  private targetScale({ clock, occasion }: SceneContext, mode: Mode, isFocused: boolean): number {
+    const christmas = occasion.kind === 'christmas';
     if (this.type === 'DUST') {
       if (mode === 'TREE') return 0;
       return this.baseScale * (0.8 + 0.4 * Math.sin(clock.elapsedTime * 4 + this.mesh.id));
     }
     if (mode === 'SCATTER' && this.type === 'PHOTO') return this.baseScale * 2.5;
-    // The number is much bigger than the tree's branches, so photos need to be too
-    if (mode === 'TREE' && this.type === 'PHOTO' && year !== null) return this.baseScale * 1.8;
+    // Numbers and cakes are much bigger than the tree's branches, so photos need to be too
+    if (mode === 'TREE' && this.type === 'PHOTO' && !christmas) return this.baseScale * 1.8;
     // Embers, so the fireworks stand out
-    if (mode !== 'TREE' && year !== null && this.type !== 'PHOTO') return this.baseScale * 0.22;
+    if (mode !== 'TREE' && !christmas && this.type !== 'PHOTO') return this.baseScale * 0.22;
     if (mode === 'FOCUS') return isFocused ? 4.5 : this.baseScale * 0.8;
     return this.baseScale;
   }
