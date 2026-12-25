@@ -20,6 +20,7 @@ function pair(gap: number, scale = 1, angle = 0): HandReading[] {
     size,
     pinch: 1,
     reach: 2,
+    tilt: 0,
   }));
 }
 

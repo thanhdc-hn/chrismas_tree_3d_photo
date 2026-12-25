@@ -237,15 +237,21 @@ describe('cử chỉ', () => {
       expect(app.ui.getState().status).toBe('No hand detected');
     });
 
-    it('khi FOCUS thì đổi ảnh, không tạo đà xoay', async () => {
+    it('khi FOCUS thì vẫy không có tác dụng, nghiêng ngón trỏ mới đổi ảnh', async () => {
       const app = setup();
       await app.start();
-      app.show(PINCH);
-      swipe(PINCH, 0.8, app);
-      expect(app.pickAdjacentPhoto.mock.calls).toEqual([[1]]);
+      app.show(POINTING);
+      swipe(POINTING, 0.8, app);
+      expect(app.pickAdjacentPhoto).not.toHaveBeenCalled();
       expect(app.appState).toMatchObject({ mode: 'FOCUS', spinVelocity: 0 });
+
+      // Tip moved left in the raw frame, which is right for the user
+      const tilted = POINTING.map((p, i) => (i === 8 ? { x: p.x - 0.3, y: p.y } : p));
+      app.show(POINTING);
+      app.show(tilted, 15);
+      expect(app.pickAdjacentPhoto.mock.calls).toEqual([[1]]);
       expect(app.appState.focusTarget).toBe(app.pickAdjacentPhoto.mock.results[0].value);
-      expect(app.ui.getState().status).toBe('Wave · Next photo');
+      expect(app.ui.getState().status).toBe('Tilt · Next photo');
     });
 
     it('khi SCATTER, tay đi chậm thì xoay theo tay', async () => {

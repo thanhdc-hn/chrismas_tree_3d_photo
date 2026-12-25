@@ -19,6 +19,7 @@ const reading = (x: number, y: number, size = SIZE): HandReading => ({
   size,
   pinch: 1,
   reach: 2,
+  tilt: 0,
 });
 
 function run(frames: Frame[], size = SIZE): (Motion & { at: number })[] {

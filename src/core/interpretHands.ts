@@ -1,6 +1,7 @@
 import type { GestureConfig, Mode } from '../types';
 import { INITIAL_MOTION, trackMotion, type MotionState, type Wave } from './handMotion';
 import { readHand, type HandReading, type HandShape, type Landmarks } from './handShape';
+import { INITIAL_TILT, updateTilt, type TiltState } from './tiltPager';
 import { INITIAL_ZOOM, updateZoom, type CameraRange, type ZoomState } from './twoHandZoom';
 import { INITIAL_STABILIZER, stabilize, type StabilizerState } from './shapeStabilizer';
 
@@ -8,12 +9,14 @@ export interface HandState {
   stabilizer: StabilizerState;
   motion: MotionState;
   zoom: ZoomState;
+  tilt: TiltState;
 }
 
 export const INITIAL_HAND_STATE: Readonly<HandState> = {
   stabilizer: INITIAL_STABILIZER,
   motion: INITIAL_MOTION,
   zoom: INITIAL_ZOOM,
+  tilt: INITIAL_TILT,
 };
 
 export type HandAction =
@@ -52,23 +55,28 @@ export function interpretHands(
   const { state: motion, moving, waving, dragX, wave } = trackMotion(s.motion, busy ? null : hand, frame, g.wave);
 
   // A shape only counts while the hand rests, so an open palm can wave without scattering the tree
-  const shape = hand && !busy && !moving && !waving ? hand.shape : 'NONE';
+  const viewing = mode === 'FOCUS';
+  const resting = !busy && !moving && (viewing || !waving);
+  const shape = hand && resting ? hand.shape : 'NONE';
   const { state: stabilizer, committedNow } = stabilize(s.stabilizer, shape, now, {
     holdMs: holdTime(shape, mode, g),
     gapMs: g.gapMs,
   });
 
-  const state = { stabilizer, motion, zoom };
+  const finger = hand?.shape === 'POINT' && !locked ? hand.tilt : null;
+  const { state: tilt, progress: tiltProgress, step } = viewing
+    ? updateTilt(s.tilt, finger, now, g.tilt)
+    : { state: INITIAL_TILT, progress: 0, step: null };
+
+  const state = { stabilizer, motion, zoom, tilt };
   // Still tracked above, so a V sign held through the countdown does not count twice
   if (locked) return { state, actions: [], hand, progress: 0 };
 
   const actions: HandAction[] = [];
   if (target !== null) actions.push({ type: 'zoom', distance: target });
-  if (wave) {
-    // Like swiping on a phone: left brings in the next photo
-    actions.push(
-      mode === 'FOCUS' ? { type: 'photo', step: wave.direction === -1 ? 1 : -1 } : { type: 'spin', wave },
-    );
+  if (step) actions.push({ type: 'photo', step });
+  if (wave && !viewing) {
+    actions.push({ type: 'spin', wave });
   } else if (mode === 'SCATTER' && dragX !== 0) {
     actions.push({ type: 'drag', dx: dragX });
   }
@@ -78,7 +86,7 @@ export function interpretHands(
     actions.push({ type: 'mode', shape: committedNow });
   }
 
-  return { state, actions, hand, progress: stabilizer.progress };
+  return { state, actions, hand, progress: tilt.direction === 0 ? stabilizer.progress : tiltProgress };
 }
 
 /** MediaPipe may list the hands in a different order each frame, so follow the nearest one. */
@@ -88,11 +96,10 @@ function pickPrimary(hands: readonly HandReading[], previous: HandReading | null
   return hands.reduce<HandReading | null>((best, h) => (best && distance(best) <= distance(h) ? best : h), null);
 }
 
-/** An open palm or leaving a photo takes longer, which leaves time to wave. */
 function holdTime(shape: HandShape, mode: Mode, g: GestureConfig): number {
   if (shape === 'VICTORY') return g.captureHoldMs;
   if (shape === 'POINT') return g.pointHoldMs;
-  if (shape === 'OPEN') return mode === 'FOCUS' ? g.focusOpenHoldMs : g.openHoldMs;
-  if (shape === 'FIST' && mode === 'FOCUS') return g.focusFistHoldMs;
+  if (mode === 'FOCUS') return g.focusExitHoldMs;
+  if (shape === 'OPEN') return g.openHoldMs;
   return g.holdMs;
 }

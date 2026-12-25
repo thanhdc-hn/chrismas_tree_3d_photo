@@ -7,7 +7,7 @@ Phần nhận diện được tách thành chuỗi hàm thuần trong `src/core`
 ### Các quyết định chính
 
 1. **Vẫy tay phân biệt với giữ tay bằng tốc độ.** Bàn tay đang chuyển động nhanh không bao giờ đổi Mode. Vì vậy vẫy tay mở khi cây đang tụ chỉ làm cây xoay, còn giữ yên tay mở vẫn tản các hạt.
-2. **Cùng một động tác vẫy, ý nghĩa theo Mode.** TREE và SCATTER thì xoay, FOCUS thì đổi ảnh. Người dùng chỉ phải học một động tác.
+2. **Vẫy để xoay, nghiêng ngón trỏ để đổi ảnh.** Bản đầu dùng chung động tác vẫy, nhưng thử với tay thật thì khó đổi ảnh. Nghiêng ngón không cần tốc độ nên chạy tốt cả khi ít khung hình.
 3. **Xoay ngang trong SCATTER đổi từ tuyệt đối sang tương đối.** Bản hiện tại kéo góc xoay về vị trí tay, nên quán tính từ cú vẫy sẽ bị kéo ngược lại. Bản mới cộng dồn quãng đường tay đi. Nghiêng dọc giữ nguyên cách cũ. **Đây là thay đổi hành vi duy nhất với thao tác đang có.**
 4. **Vẫy trái sang ảnh kế tiếp**, giống vuốt trên điện thoại.
 5. **Giữ `HandLandmarker`, không đổi sang `GestureRecognizer`.** Bộ cử chỉ dựng sẵn của MediaPipe không có chụm ngón, và ta vẫn cần landmark để vẽ và đo chuyển động.
@@ -145,14 +145,14 @@ Thứ tự ưu tiên trong mỗi khung hình:
 
 1. `locked` (đang đếm ngược): không sinh hành động nào.
 2. Two_Hand_Zoom đang chạy hoặc vừa nhả: chỉ sinh `zoom`.
-3. Wave: sinh `photo` nếu Mode là FOCUS, ngược lại sinh `spin`.
+3. Wave: sinh `spin`, trừ khi Mode là FOCUS. Trong FOCUS, `tiltPager` sinh `photo` khi ngón trỏ nghiêng đủ lâu.
 4. Tay đang di chuyển nhanh: không commit dáng tay.
 5. Dáng tay commit: sinh `mode` hoặc `capture`.
 6. SCATTER và không trong một cú vẫy: sinh `drag`.
 
 Tay chính khi thấy hai tay là tay gần vị trí tay chính ở khung trước nhất, vì thứ tự MediaPipe trả về có thể đổi.
 
-`Hold_Time` theo ngữ cảnh: thường là `holdMs`; OPEN dùng `openHoldMs`, vì người dùng hay giơ tay mở lên rồi mới vẫy; VICTORY dùng `captureHoldMs`; khi đang ở FOCUS, FIST dùng `focusFistHoldMs` và OPEN dùng `focusOpenHoldMs`. OPEN dài hơn vì người dùng thường để tay mở giữa hai lần vẫy.
+`Hold_Time` theo ngữ cảnh: thường là `holdMs`; OPEN dùng `openHoldMs`, vì người dùng hay giơ tay mở lên rồi mới vẫy; VICTORY dùng `captureHoldMs`; khi đang ở FOCUS, FIST và OPEN dùng `focusExitHoldMs`.
 
 ### spin.ts và SceneController
 
@@ -228,8 +228,8 @@ Thêm vào `CONFIG.gestures`. Các số là **giá trị khởi đầu**, sẽ h
 | `openHoldMs` | 400 | Hold_Time của mở tay |
 | `pointHoldMs` | 300 | Hold_Time của ngón trỏ; dài hơn vì chữ V có thể thoáng qua dáng này |
 | `captureHoldMs` | 500 | Hold_Time của chữ V |
-| `focusFistHoldMs` | 600 | Hold_Time của nắm tay để thoát FOCUS |
-| `focusOpenHoldMs` | 1500 | Hold_Time của mở tay để thoát FOCUS |
+| `focusExitHoldMs` | 600 | Hold_Time để thoát FOCUS |
+| `tilt` | `enterDegrees` 30, `exitDegrees` 20, `holdMs` 400, `repeatMs` 1000, `gapMs` 250 | nghiêng ngón trỏ để đổi ảnh |
 | `gapMs` | 100 | mất dấu ngắn vẫn tính là đang giữ |
 | `wave` | `windowMs` 250, `minTravel` 1.5, `stillSpeed` 2.5, `cooldownMs` 600, `settleMs` 300, `maxJump` 3 | độ dài tính theo bàn tay, tốc độ theo bàn tay/giây |
 | `spin` | `gain` 0.2, `maxSpeed` 6, `damping` 1.5 | quán tính xoay |
@@ -244,7 +244,7 @@ Thêm vào `CONFIG.gestures`. Các số là **giá trị khởi đầu**, sẽ h
 | Từ chối quyền camera sau khi bấm Start | Như hiện tại: ẩn khung webcam, chuột và phím vẫn dùng được. |
 | Mô hình lỗi trong lúc hướng dẫn còn mở | Không mở camera khi người dùng bấm Start. |
 | Canvas overlay không lấy được context 2D | Bỏ qua việc vẽ, cử chỉ vẫn chạy. |
-| Vẫy trong FOCUS khi chỉ có 1 ảnh | Giữ nguyên ảnh. |
+| Đổi ảnh khi chỉ có 1 ảnh | Giữ nguyên ảnh. |
 | Ảnh đang xem không còn trong danh sách | `pickAdjacent` chọn ngẫu nhiên. |
 | Unmount khi đang đếm ngược hoặc đang lưu | `dispose()` xóa timer; kết quả lưu về muộn không ghi vào `uiStore`. |
 | Chuyển tab khi đang giữ cử chỉ | Khoảng cách khung hình lớn làm mới bộ ổn định và mẫu chuyển động. |

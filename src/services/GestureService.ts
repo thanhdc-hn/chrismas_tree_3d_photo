@@ -228,7 +228,7 @@ export class GestureService {
         break;
       case 'photo':
         appState.focusTarget = pickAdjacentPhoto(action.step);
-        this.notify(action.step === 1 ? 'Wave · Next photo' : 'Wave · Previous photo', now);
+        this.notify(action.step === 1 ? 'Tilt · Next photo' : 'Tilt · Previous photo', now);
         break;
       case 'drag':
         appState.pendingTurn += action.dx * TURN_PER_UNIT;

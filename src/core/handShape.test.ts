@@ -107,6 +107,17 @@ describe('readHand', () => {
   });
 });
 
+it('tilt dương khi ngón trỏ nghiêng sang phải của người dùng', () => {
+  const lm = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.9 }));
+  lm[9] = { x: 0.5, y: 0.6 };
+  lm[5] = { x: 0.5, y: 0.6 };
+  // Right for the user is left in the unmirrored frame
+  lm[8] = { x: 0.4, y: 0.4 };
+  expect(readHand(lm, 2, t)?.tilt).toBeCloseTo(45);
+  lm[8] = { x: 0.5, y: 0.3 };
+  expect(readHand(lm, 2, t)?.tilt).toBeCloseTo(0);
+});
+
 describe('landmark của ảnh thật', () => {
   const toPoints = (points: number[][]): Point[] => points.map(([x, y]) => ({ x, y }));
 

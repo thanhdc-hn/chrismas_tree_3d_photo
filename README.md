@@ -52,8 +52,8 @@ Press **Start** and allow camera access. The video is processed in your browser 
 | --- | --- |
 | **Closed fist ✊** | Gathers the particles into a tree |
 | **Open palm 🖐️** | Bursts into a nebula. Move your hand to turn the view. |
-| **Index finger up ☝️** | Brings a random photo up close. A pinch 🤏 also works. |
-| **Wave left or right 👋** | Spins the tree. While viewing a photo, left shows the next one and right the previous one. |
+| **Index finger up ☝️** | Brings a random photo up close. Tilt the finger right for the next photo or left for the previous one, and keep it tilted to go on. A pinch 🤏 also opens a photo. |
+| **Wave left or right 👋** | Spins the tree |
 | **V sign ✌️** | Saves a picture after a 3-second countdown. <kbd>Esc</kbd> cancels it. |
 | **Two hands 🤲** | Move them apart to zoom in, together to zoom out. Computers only; on a phone, pinch the screen. |
 

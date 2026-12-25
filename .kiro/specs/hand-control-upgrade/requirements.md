@@ -101,16 +101,16 @@ Ngoài phạm vi: vẽ bằng ánh sáng, gió và tuyết theo tay, các hạt 
 6. WHILE Mode là SCATTER và bàn tay di chuyển chậm, THE Scene_Controller SHALL xoay ngang theo quãng đường tay đi và nghiêng dọc theo vị trí tay.
 7. WHEN người dùng bắt đầu kéo chuột, THE Scene_Controller SHALL dừng quán tính do Wave tạo ra.
 
-### Requirement 7: Vẫy tay để đổi ảnh
+### Requirement 7: Nghiêng ngón trỏ để đổi ảnh
 
-**User Story:** Là người dùng, tôi muốn vẫy tay để xem lần lượt các ảnh, để không phụ thuộc vào ảnh ngẫu nhiên.
+**User Story:** Là người dùng, tôi muốn nghiêng ngón trỏ để xem lần lượt các ảnh, để không phụ thuộc vào ảnh ngẫu nhiên.
 
 #### Acceptance Criteria
 
-1. WHILE Mode là FOCUS, WHEN người dùng Wave sang trái, THE App SHALL chuyển sang ảnh kế tiếp; Wave sang phải thì về ảnh trước.
+1. WHILE Mode là FOCUS, WHEN người dùng giữ ngón trỏ nghiêng sang phải, THE App SHALL chuyển sang ảnh kế tiếp; nghiêng sang trái thì về ảnh trước.
 2. WHEN đang ở ảnh cuối và chuyển tiếp, THE App SHALL quay về ảnh đầu, và ngược lại.
-3. WHEN một Wave xảy ra, THE App SHALL chuyển đúng một ảnh.
-4. WHILE Mode là FOCUS, THE Gesture_Service SHALL yêu cầu Hold_Time dài hơn để thoát bằng FIST hoặc OPEN, để người dùng kịp vẫy tay.
+3. WHILE ngón trỏ vẫn nghiêng, THE App SHALL chuyển thêm một ảnh sau mỗi khoảng thời gian cố định, và dừng khi ngón trỏ dựng thẳng.
+4. WHILE Mode là FOCUS, THE Gesture_Service SHALL yêu cầu Hold_Time dài hơn để thoát bằng FIST hoặc OPEN.
 5. WHILE Mode là FOCUS, THE Scene_Controller SHALL không xoay cây do Wave.
 
 ### Requirement 8: Giơ chữ V để chụp

@@ -65,6 +65,18 @@ export interface ZoomConfig {
   sensitivity: number;
 }
 
+/** Tilting the raised index finger to change photos. */
+export interface TiltConfig {
+  enterDegrees: number;
+  exitDegrees: number;
+  /** Time to the first change. */
+  holdMs: number;
+  /** Time between changes while the finger stays tilted. */
+  repeatMs: number;
+  /** Losing the finger for this long does not interrupt a tilt, in ms. */
+  gapMs: number;
+}
+
 export interface GestureConfig extends HandShapeThresholds {
   /** How long a shape must be held before it counts, in ms. */
   holdMs: number;
@@ -74,14 +86,14 @@ export interface GestureConfig extends HandShapeThresholds {
   gapMs: number;
   /** Longer than holdMs, because a V sign can look like this while it forms. */
   pointHoldMs: number;
-  /** Hold times that leave a photo. */
-  focusFistHoldMs: number;
-  focusOpenHoldMs: number;
+  /** Hold time of a fist or open palm that leaves a photo. */
+  focusExitHoldMs: number;
   /** Hold time of the V sign. */
   captureHoldMs: number;
   wave: WaveConfig;
   spin: SpinConfig;
   zoom: ZoomConfig;
+  tilt: TiltConfig;
 }
 
 export interface QualityPreset {

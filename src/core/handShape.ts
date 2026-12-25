@@ -21,10 +21,13 @@ export interface HandReading {
   pinch: number;
   /** Wrist to index tip, relative to size. */
   reach: number;
+  /** Index finger angle from upright in degrees, positive to the user's right. */
+  tilt: number;
 }
 
 const WRIST = 0;
 const THUMB_TIP = 4;
+const INDEX_KNUCKLE = 5;
 const INDEX_TIP = 8;
 const MIDDLE_KNUCKLE = 9;
 // [tip, middle joint] of the index, middle, ring and little fingers
@@ -58,6 +61,7 @@ export function readHand(lm: Landmarks, aspect: number, t: HandShapeThresholds):
     size,
     pinch,
     reach,
+    tilt: (Math.atan2((lm[INDEX_KNUCKLE].x - lm[INDEX_TIP].x) * aspect, lm[INDEX_KNUCKLE].y - lm[INDEX_TIP].y) * 180) / Math.PI,
   };
 }
 

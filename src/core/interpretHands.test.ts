@@ -24,9 +24,18 @@ const HANDS: Record<HandShape, Point[]> = {
   PINCH: OPEN.map((p, i) => (i === 4 || i === 8 ? { x: (OPEN[3].x + OPEN[7].x) / 2, y: OPEN[7].y } : p)),
 };
 
+/** Turns the hand to the user's right, which is counterclockwise in the unmirrored frame. */
+function turn(hand: Point[], degrees: number): Point[] {
+  const a = (-degrees * Math.PI) / 180;
+  return hand.map((p) => ({
+    x: p.x * Math.cos(a) - p.y * Math.sin(a),
+    y: p.x * Math.sin(a) + p.y * Math.cos(a),
+  }));
+}
+
 /** Scaled down and centred on the palm, so one hand length is the same for every shape. */
-function place(shape: HandShape, x: number, y = 0): Point[] {
-  const hand = HANDS[shape];
+function place(shape: HandShape, x: number, y = 0, tilt = 0): Point[] {
+  const hand = turn(HANDS[shape], tilt);
   const scale = 0.1 / readHand(hand, 1, g)!.size;
   return hand.map((p) => ({
     x: 0.5 + (p.x - hand[9].x) * scale - x * 0.1,
@@ -34,17 +43,17 @@ function place(shape: HandShape, x: number, y = 0): Point[] {
   }));
 }
 
-/** Replays [shape or null, x at the end, ms] legs, applying mode changes like GestureService does. */
-function play(mode: Mode, legs: [HandShape | null, number, number][]) {
+/** Replays [shape or null, x at the end, ms, tilt] legs, applying mode changes like GestureService does. */
+function play(mode: Mode, legs: [HandShape | null, number, number, number?][]) {
   let state = INITIAL_HAND_STATE;
   let now = 1000;
   let from = 0;
   const log: HandAction[] = [];
-  for (const [shape, to, ms] of legs) {
+  for (const [shape, to, ms, tilt] of legs) {
     const count = Math.round(ms / FRAME_MS);
     for (let i = 1; i <= count; i++) {
       now += FRAME_MS;
-      const hands = shape ? [place(shape, from + ((to - from) * i) / count)] : [];
+      const hands = shape ? [place(shape, from + ((to - from) * i) / count, 0, tilt)] : [];
       const result = interpretHands(state, hands, { now, aspect: 1, mode, camera, locked: false }, g);
       state = result.state;
       for (const action of result.actions) {
@@ -99,18 +108,20 @@ describe('interpretHands', () => {
     expect(play('TREE', [['OPEN', 0, 100], ['OPEN', -4, 300], ['OPEN', -4, 1500]]).names).toEqual(['spin left', 'OPEN']);
   });
 
-  it('chụm rồi vẫy thì đổi ảnh, không chọn lại ảnh và không xoay', () => {
-    const legs: [HandShape, number, number][] = [['PINCH', 0, 500], ['PINCH', -4, 300], ['PINCH', 0, 500], ['PINCH', 0, 800], ['PINCH', 4, 300]];
-    const { names, mode } = play('TREE', legs);
-    expect(names.filter((name) => name !== 'PINCH')).toEqual(['next', 'previous']);
-    expect(names[0]).toBe('PINCH');
+  it('đang xem ảnh thì vẫy không đổi ảnh, không xoay', () => {
+    for (const shape of ['PINCH', 'POINT', 'OPEN'] as const) {
+      expect(play('FOCUS', [[null, 0, 300], [shape, 0, 200], [shape, -4, 300]]).names).toEqual([]);
+    }
+  });
+
+  it('giơ ngón trỏ mở ảnh, nghiêng phải qua ảnh sau, nghiêng trái về ảnh trước', () => {
+    const { names, mode } = play('TREE', [['POINT', 0, 500], ['POINT', 0, 700, 45], ['POINT', 0, 500], ['POINT', 0, 700, -45]]);
+    expect(names.filter((name) => name !== 'POINT')).toEqual(['next', 'previous']);
     expect(mode).toBe('FOCUS');
   });
 
-  it('giơ ngón trỏ mở ảnh, giữ nguyên rồi vẫy thì đổi ảnh', () => {
-    const { names, mode } = play('TREE', [['POINT', 0, 500], ['POINT', -4, 300], ['POINT', -4, 1500]]);
-    expect(names).toEqual(['POINT', 'next', 'POINT']);
-    expect(mode).toBe('FOCUS');
+  it('nghiêng ngón trỏ khi chưa mở ảnh chỉ mở ảnh, không nhảy qua ảnh khác', () => {
+    expect(play('TREE', [['POINT', 0, 3000, 45]]).names).toEqual(['POINT']);
   });
 
   it('chữ V thoáng qua dáng ngón trỏ thì không mở ảnh', () => {
@@ -118,8 +129,8 @@ describe('interpretHands', () => {
   });
 
   it('thoát khỏi ảnh cần giữ lâu hơn', () => {
-    expect(play('FOCUS', [['OPEN', 0, 1300]]).names).toEqual([]);
-    expect(play('FOCUS', [['OPEN', 0, 1700]]).names).toEqual(['OPEN']);
+    expect(play('FOCUS', [['OPEN', 0, 500]]).names).toEqual([]);
+    expect(play('FOCUS', [['OPEN', 0, 800]]).names).toEqual(['OPEN']);
     expect(play('FOCUS', [['FIST', 0, 500]]).names).toEqual([]);
     expect(play('FOCUS', [['FIST', 0, 800]]).names).toEqual(['FIST']);
   });
