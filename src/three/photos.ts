@@ -9,20 +9,31 @@ import { createPlaceholderTexture } from './utils';
 
 const PHOTO_SIZE = 1.2;
 
+/** Samples stand in until the user uploads a photo. */
+type Source = 'sample' | 'project' | 'upload';
+
+interface Photo {
+  particle: Particle;
+  plane: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  texture: THREE.Texture;
+  source: Source;
+}
+
 export class PhotoManager {
   private readonly group = new THREE.Group();
   private readonly loader = new THREE.TextureLoader();
   private readonly frameGeometry = new THREE.BoxGeometry(1.4, 1.4, 0.05);
   private readonly frameMaterial: THREE.MeshStandardMaterial;
-  private readonly photos: {
-    particle: Particle;
-    plane: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-    texture: THREE.Texture;
-  }[] = [];
+  private photos: Photo[] = [];
+  private hasUploads = false;
   private layoutQueued = false;
   private disposed = false;
 
-  constructor(private readonly ctx: SceneContext) {
+  constructor(
+    private readonly ctx: SceneContext,
+    /** Called after uploads replace the samples, one of which may have been on screen. */
+    private readonly onSamplesReplaced: () => void = () => {},
+  ) {
     this.frameMaterial = new THREE.MeshStandardMaterial({
       color: ctx.config.colors.champagneGold,
       metalness: 1.0,
@@ -55,16 +66,17 @@ export class PhotoManager {
     if (this.disposed) return;
 
     const urls = names.length ? names.map((name) => `${base}images/${name}`) : preload.fallbackImages;
-    await Promise.all(urls.map((url) => this.load(url, url)));
+    const source = names.length ? 'project' : 'sample';
+    await Promise.all(urls.map((url) => this.load(url, url, source)));
 
-    if (this.disposed || this.count() > 0) return;
+    if (this.disposed || this.hasUploads || this.count() > 0) return;
     console.info('[tree] Không nạp được ảnh nào, dùng ảnh giữ chỗ. Đặt ảnh vào public/images/ và liệt kê trong manifest.json để thay.');
-    for (let i = 0; i < photos.placeholderCount; i++) this.addTexture(createPlaceholderTexture(i));
+    for (let i = 0; i < photos.placeholderCount; i++) this.addTexture(createPlaceholderTexture(i), 'sample');
   }
 
   addFiles(files: readonly File[]): void {
     const { maxCount } = this.ctx.config.photos;
-    const room = maxCount - this.count();
+    const room = maxCount - this.photos.filter(({ source }) => source !== 'sample').length;
     const images = selectUploadFiles(files, Infinity);
     const accepted = selectUploadFiles(images, room);
     if (accepted.length < images.length) {
@@ -74,13 +86,15 @@ export class PhotoManager {
     for (const file of accepted) {
       // Object URLs avoid keeping a base64 copy in memory
       const url = URL.createObjectURL(file);
-      void this.load(url, file.name).finally(() => URL.revokeObjectURL(url));
+      void this.load(url, file.name, 'upload').finally(() => URL.revokeObjectURL(url));
     }
   }
 
-  /** Returns false and disposes the texture when full or already disposed. */
-  addTexture(texture: THREE.Texture): boolean {
-    if (this.disposed || this.count() >= this.ctx.config.photos.maxCount) {
+  /** Returns false and disposes the texture when it is no longer wanted. */
+  addTexture(texture: THREE.Texture, source: Source = 'project'): boolean {
+    const replaced = source === 'upload' && !this.disposed && this.removeSamples();
+    const full = this.count() >= this.ctx.config.photos.maxCount;
+    if (this.disposed || full || (source === 'sample' && this.hasUploads)) {
       texture.dispose();
       return false;
     }
@@ -109,9 +123,10 @@ export class PhotoManager {
 
     const particle = new Particle(holder, 'PHOTO', this.ctx.config);
     this.ctx.particles.push(particle);
-    this.photos.push({ particle, plane, texture });
+    this.photos.push({ particle, plane, texture, source });
 
     this.queueLayout();
+    if (replaced) this.onSamplesReplaced();
     return true;
   }
 
@@ -119,24 +134,36 @@ export class PhotoManager {
     if (this.disposed) return;
     this.disposed = true;
 
-    for (const { plane, texture } of this.photos) {
-      plane.geometry.dispose();
-      plane.material.dispose();
-      texture.dispose();
-    }
+    this.photos.forEach(releasePhoto);
     this.frameGeometry.dispose();
     this.frameMaterial.dispose();
     this.group.removeFromParent();
   }
 
+  /** Returns whether there were any. */
+  private removeSamples(): boolean {
+    this.hasUploads = true;
+    const samples = this.photos.filter(({ source }) => source === 'sample');
+    if (!samples.length) return false;
+
+    this.photos = this.photos.filter(({ source }) => source !== 'sample');
+    const { particles } = this.ctx;
+    for (const photo of samples) {
+      particles.splice(particles.indexOf(photo.particle), 1);
+      photo.particle.mesh.removeFromParent();
+      releasePhoto(photo);
+    }
+    return true;
+  }
+
   /** Always resolves, even on failure. */
-  private load(url: string, label: string): Promise<void> {
+  private load(url: string, label: string, source: Source): Promise<void> {
     return new Promise((resolve) => {
       this.loader.load(
         url,
         (texture) => {
           texture.colorSpace = THREE.SRGBColorSpace;
-          this.addTexture(texture);
+          this.addTexture(texture, source);
           resolve();
         },
         undefined,
@@ -162,6 +189,12 @@ export class PhotoManager {
       });
     });
   }
+}
+
+function releasePhoto({ plane, texture }: Photo): void {
+  plane.geometry.dispose();
+  plane.material.dispose();
+  texture.dispose();
 }
 
 /** A missing manifest is normal, so errors stay silent. */

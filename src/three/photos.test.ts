@@ -197,6 +197,63 @@ describe('PhotoManager', () => {
     });
   });
 
+  describe('ảnh người dùng thay ảnh mẫu', () => {
+    const setup = (max?: number) => {
+      const ctx = createContext(max);
+      const replaced = vi.fn();
+      const manager = new PhotoManager(ctx, replaced);
+      const samples = Array.from({ length: 3 }, () => fakeTexture());
+      samples.forEach(({ texture }) => manager.addTexture(texture, 'sample'));
+      return { ctx, replaced, manager, samples };
+    };
+
+    it('bỏ ảnh mẫu khi ảnh đầu tiên nạp xong, giải phóng và gỡ khỏi cây', () => {
+      const { ctx, replaced, manager, samples } = setup();
+      manager.addFiles([imageFile('a.png'), imageFile('b.png')]);
+      expect(manager.count()).toBe(3);
+
+      pending[0].succeed(fakeTexture().texture);
+      expect(manager.count()).toBe(1);
+      samples.forEach(({ dispose }) => expect(dispose).toHaveBeenCalledTimes(1));
+      expect(ctx.particles).toHaveLength(1);
+      expect(ctx.mainGroup.children[0].children).toHaveLength(1);
+
+      pending[1].succeed(fakeTexture().texture);
+      expect(manager.count()).toBe(2);
+      expect(replaced).toHaveBeenCalledTimes(1);
+    });
+
+    it('ảnh tải lên bị hỏng thì giữ ảnh mẫu', () => {
+      const { manager } = setup();
+      manager.addFiles([imageFile()]);
+      pending[0].fail();
+      expect(manager.count()).toBe(3);
+    });
+
+    it('ảnh mẫu về muộn sau ảnh người dùng thì bị bỏ', () => {
+      const { manager } = setup();
+      manager.addTexture(fakeTexture().texture, 'upload');
+      const late = fakeTexture();
+      expect(manager.addTexture(late.texture, 'sample')).toBe(false);
+      expect(late.dispose).toHaveBeenCalledTimes(1);
+      expect(manager.count()).toBe(1);
+    });
+
+    it('ảnh mẫu không chiếm chỗ của ảnh người dùng', () => {
+      const { manager } = setup(3);
+      manager.addFiles([imageFile(), imageFile(), imageFile()]);
+      pending.forEach(({ succeed }) => succeed(fakeTexture().texture));
+      expect(manager.count()).toBe(3);
+    });
+
+    it('ảnh khai báo trong manifest thì giữ lại', () => {
+      const manager = new PhotoManager(createContext());
+      manager.addTexture(fakeTexture().texture, 'project');
+      manager.addTexture(fakeTexture().texture, 'upload');
+      expect(manager.count()).toBe(2);
+    });
+  });
+
   it('dispose giải phóng texture và loại texture đến muộn', () => {
     const ctx = createContext();
     const manager = new PhotoManager(ctx);

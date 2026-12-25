@@ -78,7 +78,7 @@ On iPhone and iPad, Safari may block the picture that a V sign saves. Press **Sa
 
 ## 🖼️ Use your own photos
 
-**In the page:** click **Select Files** or **Select Folder**. The photos stay in your browser and are gone after a reload.
+**In the page:** click **Select Files** or **Select Folder**. They replace the sample images, stay in your browser and are gone after a reload.
 
 **In the project:** put them in `public/images/` and list the file names in `public/images/manifest.json`. You can copy `manifest.example.json` to start.
 

@@ -239,6 +239,18 @@ describe('SceneController', () => {
     controller.dispose();
   });
 
+  it('đang xem ảnh mẫu mà tải ảnh lên thì chuyển sang ảnh mới', () => {
+    const { controller, appState } = create();
+    controller.photos.addTexture(new THREE.Texture(), 'sample');
+    appState.mode = 'FOCUS';
+    appState.focusTarget = controller.pickRandomPhoto();
+    const sample = appState.focusTarget;
+    controller.photos.addTexture(new THREE.Texture(), 'upload');
+    expect(appState.focusTarget).not.toBe(sample);
+    expect(appState.focusTarget).toBe(controller.pickRandomPhoto());
+    controller.dispose();
+  });
+
   it('không sửa CONFIG dùng chung', () => {
     const before = structuredClone(CONFIG);
     create({ forcedQuality: 'low' }).controller.dispose();

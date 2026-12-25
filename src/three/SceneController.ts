@@ -57,7 +57,9 @@ export class SceneController {
     this.star = createTree(this.ctx);
     createDust(this.ctx);
     this.snow = createSnow(this.ctx);
-    this.photos = new PhotoManager(this.ctx);
+    this.photos = new PhotoManager(this.ctx, () => {
+      if (appState.mode === 'FOCUS') appState.focusTarget = this.pickRandomPhoto();
+    });
 
     if (demo.active) this.enterDemoStep(INITIAL_DEMO_STATE);
 
