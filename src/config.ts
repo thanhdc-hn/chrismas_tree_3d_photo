@@ -54,6 +54,7 @@ export const CONFIG: Config = {
     minHandSize: 0.02,
     holdMs: 180,
     openHoldMs: 400,
+    pointHoldMs: 300,
     gapMs: 100,
     focusFistHoldMs: 600,
     focusOpenHoldMs: 1500,

@@ -8,7 +8,7 @@ export interface Point {
 /** 21 MediaPipe hand points, normalized to [0, 1]. */
 export type Landmarks = readonly Point[];
 
-export type HandShape = 'FIST' | 'PINCH' | 'OPEN' | 'VICTORY' | 'NONE';
+export type HandShape = 'FIST' | 'POINT' | 'PINCH' | 'OPEN' | 'VICTORY' | 'NONE';
 
 export interface HandReading {
   shape: HandShape;
@@ -68,6 +68,8 @@ function toShape(extended: boolean[], pinch: number, reach: number, t: HandShape
   switch (extended.map(Number).join('')) {
     case '0000':
       return 'FIST';
+    case '1000':
+      return 'POINT';
     case '1100':
       return 'VICTORY';
     case '1111':

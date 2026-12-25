@@ -11,7 +11,7 @@ Ngoài phạm vi: vẽ bằng ánh sáng, gió và tuyết theo tay, các hạt 
 ## Glossary
 
 - **App**, **Scene_Controller**, **Gesture_Service**, **Photo_Manager**, **UI_Layer**, **Onboarding_Dialog**, **Mode**: như trong spec `react-migration`.
-- **Hand_Shape**: Dáng tay trong một khung hình: FIST, PINCH, OPEN, VICTORY hoặc NONE.
+- **Hand_Shape**: Dáng tay trong một khung hình: FIST, POINT, PINCH, OPEN, VICTORY hoặc NONE.
 - **Committed_Shape**: Hand_Shape đã giữ đủ lâu để có hiệu lực.
 - **Hold_Time**: Thời gian phải giữ một Hand_Shape trước khi nó có hiệu lực.
 - **Wave**: Chuyển động ngang nhanh của một bàn tay, sang trái hoặc sang phải theo hướng người dùng nhìn thấy trong khung webcam đã lật gương.
@@ -48,6 +48,7 @@ Ngoài phạm vi: vẽ bằng ánh sáng, gió và tuyết theo tay, các hạt 
 5. WHEN ngón trỏ và ngón giữa duỗi, ngón áp út và ngón út co, và không phải PINCH, THE Gesture_Service SHALL nhận là VICTORY.
 6. IF dáng tay không khớp trường hợp nào, THEN THE Gesture_Service SHALL trả NONE và giữ nguyên Mode.
 7. THE App SHALL có bộ dữ liệu landmark của ảnh bàn tay thật để kiểm thử bộ phân loại.
+8. WHEN chỉ ngón trỏ duỗi và không phải PINCH, THE Gesture_Service SHALL nhận là POINT và mở ảnh như PINCH.
 
 ### Requirement 3: Phản hồi trực quan
 

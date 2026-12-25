@@ -79,6 +79,7 @@ describe('readHand', () => {
         let expected = 'NONE';
         if (count === 4) expected = 'OPEN';
         if (count === 2 && index && middle) expected = 'VICTORY';
+        if (count === 1 && index) expected = 'POINT';
         if (count === 0) expected = 'FIST';
         if (spec.pinch < t.pinchRatio && reachOf(spec) > t.pinchMinReach) expected = 'PINCH';
 
@@ -88,7 +89,7 @@ describe('readHand', () => {
       }),
       { numRuns: 1000 },
     );
-    expect(seen.size).toBe(5);
+    expect(seen.size).toBe(6);
   });
 
   it('bỏ qua bàn tay quá nhỏ', () => {

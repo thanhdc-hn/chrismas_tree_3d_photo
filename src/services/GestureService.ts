@@ -17,7 +17,7 @@ const MODEL_PATH =
 const MODE_LABEL: Record<Mode, string> = {
   TREE: 'Fist · Tree',
   SCATTER: 'Open palm · Nebula',
-  FOCUS: 'Pinch · Photo',
+  FOCUS: 'Point · Photo',
 };
 
 // Tree rotation when the hand moves by half the preview's width
@@ -240,7 +240,7 @@ export class GestureService {
     this.notice = { text, until: now + NOTICE_MS };
   }
 
-  private changeMode(shape: 'FIST' | 'PINCH' | 'OPEN'): void {
+  private changeMode(shape: 'FIST' | 'POINT' | 'PINCH' | 'OPEN'): void {
     const { appState, pickPhoto } = this.deps;
     switch (shape) {
       case 'FIST':
@@ -251,6 +251,7 @@ export class GestureService {
         appState.mode = 'SCATTER';
         appState.focusTarget = null;
         break;
+      case 'POINT':
       case 'PINCH':
         if (appState.mode === 'FOCUS') break;
         appState.mode = 'FOCUS';

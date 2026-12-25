@@ -18,7 +18,9 @@ const HANDS: Record<HandShape, Point[]> = {
   OPEN,
   FIST: points('fist'),
   VICTORY: points('victory'),
-  NONE: points('pointing_up'),
+  POINT: points('pointing_up'),
+  // Three fingers up mean nothing
+  NONE: OPEN.map((p, i) => (i === 20 ? OPEN[17] : p)),
   PINCH: OPEN.map((p, i) => (i === 4 || i === 8 ? { x: (OPEN[3].x + OPEN[7].x) / 2, y: OPEN[7].y } : p)),
 };
 
@@ -47,7 +49,7 @@ function play(mode: Mode, legs: [HandShape | null, number, number][]) {
       state = result.state;
       for (const action of result.actions) {
         log.push(action);
-        if (action.type === 'mode') mode = ({ FIST: 'TREE', OPEN: 'SCATTER', PINCH: 'FOCUS' } as const)[action.shape];
+        if (action.type === 'mode') mode = ({ FIST: 'TREE', OPEN: 'SCATTER', PINCH: 'FOCUS', POINT: 'FOCUS' } as const)[action.shape];
       }
     }
     from = to;
@@ -65,7 +67,7 @@ function play(mode: Mode, legs: [HandShape | null, number, number][]) {
 describe('interpretHands', () => {
   // Feature: hand-control-upgrade, Property 8
   it('Property 8: Tay di chuyển nhanh không đổi Mode', async () => {
-    const shape = fc.constantFrom<HandShape>('FIST', 'PINCH', 'OPEN', 'VICTORY', 'NONE');
+    const shape = fc.constantFrom<HandShape>('FIST', 'POINT', 'PINCH', 'OPEN', 'VICTORY', 'NONE');
     await fc.assert(
       fc.property(
         fc.constantFrom<Mode>('TREE', 'SCATTER', 'FOCUS'),
@@ -105,6 +107,16 @@ describe('interpretHands', () => {
     expect(mode).toBe('FOCUS');
   });
 
+  it('giơ ngón trỏ mở ảnh, giữ nguyên rồi vẫy thì đổi ảnh', () => {
+    const { names, mode } = play('TREE', [['POINT', 0, 500], ['POINT', -4, 300], ['POINT', -4, 1500]]);
+    expect(names).toEqual(['POINT', 'next', 'POINT']);
+    expect(mode).toBe('FOCUS');
+  });
+
+  it('chữ V thoáng qua dáng ngón trỏ thì không mở ảnh', () => {
+    expect(play('TREE', [['POINT', 0, 200], ['VICTORY', 0, 800]]).names).toEqual(['capture']);
+  });
+
   it('thoát khỏi ảnh cần giữ lâu hơn', () => {
     expect(play('FOCUS', [['OPEN', 0, 1300]]).names).toEqual([]);
     expect(play('FOCUS', [['OPEN', 0, 1700]]).names).toEqual(['OPEN']);
@@ -142,7 +154,7 @@ describe('interpretHands', () => {
 
     // Feature: hand-control-upgrade, Property 11
     it('Property 11: Đang khóa thì không có hành động', async () => {
-      const shape = fc.constantFrom<HandShape>('FIST', 'PINCH', 'OPEN', 'VICTORY', 'NONE');
+      const shape = fc.constantFrom<HandShape>('FIST', 'POINT', 'PINCH', 'OPEN', 'VICTORY', 'NONE');
       const hand = fc.tuple(shape, uniform(-4, 4));
       const leg = fc.record({ hands: fc.array(hand, { maxLength: 2 }), frames: fc.integer({ min: 1, max: 30 }) });
       await fc.assert(

@@ -17,7 +17,7 @@ export const INITIAL_HAND_STATE: Readonly<HandState> = {
 };
 
 export type HandAction =
-  | { type: 'mode'; shape: Extract<HandShape, 'FIST' | 'PINCH' | 'OPEN'> }
+  | { type: 'mode'; shape: Extract<HandShape, 'FIST' | 'POINT' | 'PINCH' | 'OPEN'> }
   | { type: 'capture' }
   | { type: 'zoom'; distance: number }
   | { type: 'spin'; wave: Wave }
@@ -72,10 +72,10 @@ export function interpretHands(
   } else if (mode === 'SCATTER' && dragX !== 0) {
     actions.push({ type: 'drag', dx: dragX });
   }
-  if (committedNow === 'FIST' || committedNow === 'PINCH' || committedNow === 'OPEN') {
-    actions.push({ type: 'mode', shape: committedNow });
-  } else if (committedNow === 'VICTORY') {
+  if (committedNow === 'VICTORY') {
     actions.push({ type: 'capture' });
+  } else if (committedNow && committedNow !== 'NONE') {
+    actions.push({ type: 'mode', shape: committedNow });
   }
 
   return { state, actions, hand, progress: stabilizer.progress };
@@ -91,6 +91,7 @@ function pickPrimary(hands: readonly HandReading[], previous: HandReading | null
 /** An open palm or leaving a photo takes longer, which leaves time to wave. */
 function holdTime(shape: HandShape, mode: Mode, g: GestureConfig): number {
   if (shape === 'VICTORY') return g.captureHoldMs;
+  if (shape === 'POINT') return g.pointHoldMs;
   if (shape === 'OPEN') return mode === 'FOCUS' ? g.focusOpenHoldMs : g.openHoldMs;
   if (shape === 'FIST' && mode === 'FOCUS') return g.focusFistHoldMs;
   return g.holdMs;

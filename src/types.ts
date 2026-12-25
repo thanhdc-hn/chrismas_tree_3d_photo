@@ -72,6 +72,8 @@ export interface GestureConfig extends HandShapeThresholds {
   openHoldMs: number;
   /** Losing the hand for this long does not interrupt a hold, in ms. */
   gapMs: number;
+  /** Longer than holdMs, because a V sign can look like this while it forms. */
+  pointHoldMs: number;
   /** Hold times that leave a photo. */
   focusFistHoldMs: number;
   focusOpenHoldMs: number;

@@ -4,7 +4,7 @@ import { useUiStore } from '../hooks/useUiStore';
 const GESTURES = [
   { emoji: '✊', name: 'Closed fist', effect: 'Gathers the particles into a tree' },
   { emoji: '🖐️', name: 'Open palm', effect: 'Bursts into a nebula; move your hand to turn the view' },
-  { emoji: '🤏', name: 'Pinch', effect: 'Brings a random photo up close' },
+  { emoji: '☝️', name: 'Index finger up', effect: 'Brings a random photo up close' },
   { emoji: '👋', name: 'Wave left or right', effect: 'Spins the tree, or changes the photo you are viewing' },
   { emoji: '✌️', name: 'V sign', effect: 'Saves a picture after a 3-second countdown' },
   { emoji: '🤲', name: 'Two hands', effect: 'Move them apart to zoom in, together to zoom out' },

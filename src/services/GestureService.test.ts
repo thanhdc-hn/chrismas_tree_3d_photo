@@ -47,6 +47,8 @@ const OPEN = sample('left_hands_0');
 const FIST = sample('fist');
 const POINTING = sample('pointing_up');
 // Thumb and index tips meet halfway, the other fingers stay as they are
+// Three fingers up mean nothing
+const UNKNOWN = OPEN.map((p, i) => (i === 20 ? OPEN[17] : p));
 const PINCH = OPEN.map((p, i) => (i === 4 || i === 8 ? { x: (OPEN[3].x + OPEN[7].x) / 2, y: OPEN[7].y } : p));
 const TINY = OPEN.map(({ x, y }) => ({ x: x * 0.01, y: y * 0.01 }));
 
@@ -123,7 +125,7 @@ it('WASM_PATH trùng phiên bản gói MediaPipe đã cài', () => {
 });
 
 describe('cử chỉ', () => {
-  it('giữ mở tay → SCATTER, chụm → FOCUS, nắm tay → TREE, dáng lạ giữ nguyên Mode', async () => {
+  it('giữ mở tay → SCATTER, giơ ngón trỏ → FOCUS, nắm tay → TREE, dáng lạ giữ nguyên Mode', async () => {
     const { appState, ui, show, start, pickPhoto } = setup();
     await start();
 
@@ -132,12 +134,12 @@ describe('cử chỉ', () => {
     expect(ui.getState().status).toBe('Open palm · Nebula');
     expect(ui.getState().debug).toMatch(/^GPU 0 ms · OPEN · size 0\.\d\d · pinch \d\.\d\d · reach \d\.\d\d$/);
 
-    show(PINCH);
+    show(POINTING);
     expect(appState.mode).toBe('FOCUS');
     expect(appState.focusTarget).toBe(pickPhoto.mock.results[0].value);
-    expect(ui.getState().status).toBe('Pinch · Photo');
+    expect(ui.getState().status).toBe('Point · Photo');
 
-    show(POINTING);
+    show(UNKNOWN);
     expect(appState.mode).toBe('FOCUS');
 
     show(FIST, 25);
@@ -156,10 +158,10 @@ describe('cử chỉ', () => {
     expect(appState.mode).toBe('SCATTER');
   });
 
-  it('giữ chụm thì chỉ chọn ảnh một lần', async () => {
+  it.each([['ngón trỏ', POINTING], ['chụm', PINCH]])('giữ %s thì chỉ chọn ảnh một lần', async (_name, hand) => {
     const { show, start, pickPhoto } = setup();
     await start();
-    show(PINCH, 60);
+    show(hand, 60);
     expect(pickPhoto).toHaveBeenCalledTimes(1);
   });
 

@@ -65,7 +65,7 @@ src/test/fixtures/hands.json (landmark của ảnh thật)
 ### handShape.ts
 
 ```ts
-export type HandShape = 'FIST' | 'PINCH' | 'OPEN' | 'VICTORY' | 'NONE';
+export type HandShape = 'FIST' | 'POINT' | 'PINCH' | 'OPEN' | 'VICTORY' | 'NONE';
 export interface HandReading {
   shape: HandShape;
   x: number; y: number;      // gốc ngón giữa, đã lật gương, trong [-1, 1]
@@ -78,7 +78,7 @@ export function readHand(lm: Landmarks, aspect: number, t: HandShapeThresholds):
 
 - **Tỉ lệ khung hình:** `aspect` là rộng/cao của video. MediaPipe chuẩn hóa `x` và `y` riêng, nên phải nhân lại trước khi đo khoảng cách; nếu không, kết quả đổi khi xoay bàn tay.
 - **Ngón duỗi:** `|tip - wrist| / |pip - wrist| > fingerExtendedRatio`. Khớp PIP của bốn ngón là 6, 10, 14, 18; đầu ngón là 8, 12, 16, 20.
-- **Thứ tự xét:** PINCH (`pinch < pinchRatio` và `reach > pinchMinReach`), FIST, VICTORY, OPEN, NONE. Điều kiện `reach` tách chụm ngón khỏi nắm tay: khi nắm, ngón cái cũng sát ngón trỏ, nhưng đầu ngón trỏ nằm gần lòng bàn tay.
+- **Thứ tự xét:** PINCH (`pinch < pinchRatio` và `reach > pinchMinReach`), FIST, POINT (chỉ ngón trỏ duỗi), VICTORY, OPEN, NONE. POINT là thao tác chính để mở ảnh vì chụm ngón khó thực hiện; PINCH vẫn dùng được. Điều kiện `reach` tách chụm ngón khỏi nắm tay: khi nắm, ngón cái cũng sát ngón trỏ, nhưng đầu ngón trỏ nằm gần lòng bàn tay.
 - Số đo từ ảnh mẫu với bản hiện tại: nắm tay có `ext` 0.79 và `pinch` 0.19; ảnh `woman_hands` có `pinch` 0.40. Chữ V (`ext` 1.23–1.26) và ngón trỏ (0.96–1.06) đang bị nhận là nắm tay.
 - Ngón cái giơ lên 👍 vẫn là FIST vì ngón cái không được xét. Chấp nhận, vì không có cử chỉ nào dùng nó.
 
@@ -128,7 +128,7 @@ export function updateZoom(s: ZoomState, hands: HandReading[], frame: { now: num
 
 ```ts
 export type HandAction =
-  | { type: 'mode'; shape: 'FIST' | 'PINCH' | 'OPEN' }
+  | { type: 'mode'; shape: 'FIST' | 'POINT' | 'PINCH' | 'OPEN' }
   | { type: 'capture' }
   | { type: 'spin'; direction: -1 | 1; speed: number }
   | { type: 'photo'; step: -1 | 1 }
@@ -226,6 +226,7 @@ Thêm vào `CONFIG.gestures`. Các số là **giá trị khởi đầu**, sẽ h
 | `minHandSize` | 0.02 | như hiện tại |
 | `holdMs` | 180 | Hold_Time thông thường |
 | `openHoldMs` | 400 | Hold_Time của mở tay |
+| `pointHoldMs` | 300 | Hold_Time của ngón trỏ; dài hơn vì chữ V có thể thoáng qua dáng này |
 | `captureHoldMs` | 500 | Hold_Time của chữ V |
 | `focusFistHoldMs` | 600 | Hold_Time của nắm tay để thoát FOCUS |
 | `focusOpenHoldMs` | 1500 | Hold_Time của mở tay để thoát FOCUS |
