@@ -4,7 +4,7 @@ import { useAppServices } from '../state/AppServices';
 import { useOnboarding } from './useOnboarding';
 
 export function useKeyboardShortcuts(demoActive: boolean): void {
-  const { appState, uiStore, controllerRef } = useAppServices();
+  const { appState, uiStore, controllerRef, captureRef } = useAppServices();
   const { closeOnboarding } = useOnboarding();
 
   useEffect(() => {
@@ -37,6 +37,7 @@ export function useKeyboardShortcuts(demoActive: boolean): void {
         altKey: e.altKey,
         targetIsInput: e.target instanceof HTMLInputElement,
       };
+      if (key.key === 'Escape' && captureRef.current?.cancel()) return;
       if (applyPhotoCommand(key)) return;
 
       const { uiHidden, debugVisible, onboardingOpen } = uiStore.getState();
@@ -51,5 +52,5 @@ export function useKeyboardShortcuts(demoActive: boolean): void {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [appState, uiStore, controllerRef, closeOnboarding, demoActive]);
+  }, [appState, uiStore, controllerRef, captureRef, closeOnboarding, demoActive]);
 }

@@ -1,11 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { CanvasHost } from './components/CanvasHost';
+import { CountdownOverlay } from './components/CountdownOverlay';
 import { Loader } from './components/Loader';
 import { OnboardingDialog } from './components/OnboardingDialog';
 import { UILayer } from './components/UILayer';
 import { WebcamPanel } from './components/WebcamPanel';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { hasSeenOnboarding } from './hooks/useOnboarding';
+import type { CaptureController } from './services/CaptureController';
 import { createAppState } from './state/appState';
 import { AppServicesProvider } from './state/AppServices';
 import { createUiStore } from './state/uiStore';
@@ -28,10 +30,11 @@ export function App() {
     });
   });
   const controllerRef = useRef<SceneController>(null);
+  const captureRef = useRef<CaptureController>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const services = useMemo(
-    () => ({ appState, uiStore, controllerRef, videoRef, overlayRef }),
+    () => ({ appState, uiStore, controllerRef, captureRef, videoRef, overlayRef }),
     [appState, uiStore],
   );
 
@@ -41,6 +44,7 @@ export function App() {
       <Loader />
       <CanvasHost demo={demo} forcedQuality={forcedQuality} />
       <UILayer />
+      <CountdownOverlay />
       <OnboardingDialog />
       <WebcamPanel />
     </AppServicesProvider>

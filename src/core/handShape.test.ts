@@ -2,11 +2,11 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from '../config';
 import samples from '../test/fixtures/hands.json';
+import { uniform } from '../test/uniform';
 import { readHand, type Point } from './handShape';
 
 const t = CONFIG.gestures;
-const range = (min: number, max: number) => fc.double({ min, max, noNaN: true });
-const angle = range(0, Math.PI * 2);
+const angle = uniform(0, Math.PI * 2);
 
 interface HandSpec {
   size: number;
@@ -16,13 +16,13 @@ interface HandSpec {
 }
 
 const finger = fc
-  .record({ joint: range(0.6, 1.8), extended: fc.boolean(), long: range(1.1, 1.7), short: range(0.4, 1), angle })
+  .record({ joint: uniform(0.6, 1.8), extended: fc.boolean(), long: uniform(1.1, 1.7), short: uniform(0.4, 1), angle })
   .map(({ joint, extended, long, short, angle }) => ({ joint, extended, ratio: extended ? long : short, angle }));
 
 const hand: fc.Arbitrary<HandSpec> = fc.record({
-  size: range(0.05, 0.4),
+  size: uniform(0.05, 0.4),
   fingers: fc.array(finger, { minLength: 4, maxLength: 4 }),
-  pinch: range(0, 1),
+  pinch: uniform(0, 1),
   pinchAngle: angle,
 });
 
@@ -50,14 +50,14 @@ const awayFromLimits = (spec: HandSpec) =>
 
 describe('readHand', () => {
   // Feature: hand-control-upgrade, Property 1
-  it('Property 1: Dáng tay không phụ thuộc vị trí, kích thước và góc xoay', () => {
-    fc.assert(
+  it('Property 1: Dáng tay không phụ thuộc vị trí, kích thước và góc xoay', async () => {
+    await fc.assert(
       fc.property(
         hand.filter(awayFromLimits),
-        range(0.5, 2),
-        fc.record({ x: range(0, 1), y: range(0, 1) }),
+        uniform(0.5, 2),
+        fc.record({ x: uniform(0, 1), y: uniform(0, 1) }),
         angle,
-        range(0.5, 2),
+        uniform(0.5, 2),
         (spec, aspect, at, turn, scale) => {
           const plain = readHand(build(spec, aspect), aspect, t);
           const moved = readHand(build(spec, aspect, at, turn, scale), aspect, t);
@@ -70,9 +70,9 @@ describe('readHand', () => {
   });
 
   // Feature: hand-control-upgrade, Property 2
-  it('Property 2: Phân loại khớp quy tắc tham chiếu', () => {
+  it('Property 2: Phân loại khớp quy tắc tham chiếu', async () => {
     const seen = new Set<string>();
-    fc.assert(
+    await fc.assert(
       fc.property(hand.filter(awayFromLimits), (spec) => {
         const [index, middle, ring, little] = spec.fingers.map((f) => f.extended);
         const count = [index, middle, ring, little].filter(Boolean).length;

@@ -42,6 +42,7 @@ src/core/
   twoHandZoom.ts      (mới)
   interpretHands.ts   (mới: ghép các phần trên, quyết định thứ tự ưu tiên)
   spin.ts             (mới: quán tính xoay)
+  zoom.ts             (mới: cuộn chuột từng nấc nhỏ)
   cycle.ts            (mới: chỉ số ảnh kế tiếp/trước)
   keys.ts             (thêm P, mũi tên)
 src/services/
@@ -99,28 +100,29 @@ export function stabilize(
 ### handMotion.ts
 
 ```ts
-export interface MotionState { /* mẫu vị trí trong cửa sổ, lần vẫy cuối, đã đứng yên từ lúc nào */ }
 export interface Wave { direction: -1 | 1; speed: number }
-export function trackMotion(s: MotionState, hand: HandReading | null, now: number, t: WaveThresholds):
-  { state: MotionState; moving: boolean; dragX: number; wave: Wave | null };
+export function trackMotion(s: MotionState, hand: HandReading | null, frame: { now: number; aspect: number }, t: WaveConfig):
+  { state: MotionState; moving: boolean; waving: boolean; dragX: number; wave: Wave | null };
 ```
 
 - Quãng đường và tốc độ đo theo **số lần độ dài bàn tay** (`size`), để tay gần hay xa camera đều như nhau.
 - **Wave** khi trong cửa sổ `windowMs`, tay đi ngang ít nhất `minTravel` và quãng ngang lớn hơn 2 lần quãng dọc.
-- **Tay thu về:** sau một Wave, bỏ qua mọi Wave cho tới khi hết `cooldownMs` **và** tay đã chậm lại ít nhất `settleMs`. Riêng Wave **cùng hướng** chỉ cần qua `cooldownMs`, để vẫy liên tiếp được.
-- `moving` là `true` khi tốc độ vượt `stillSpeed`. `dragX` là quãng đi ngang (đơn vị `x`) khi tay chậm; bằng 0 khi `moving`.
+- **`waving`** bật từ lúc có Wave cho tới khi hết `cooldownMs` **và** tay đã nghỉ `settleMs`. Trong lúc đó bỏ qua Wave ngược hướng (tay thu về), kéo xoay và dáng tay.
+- Wave **cùng hướng** tính tiếp khi đã qua `cooldownMs` và cú vẫy trước đã dừng hoặc đổi chiều, nên vẫy liên tiếp được mà một cú vẫy dài không bị tính hai lần.
+- `moving` là `true` khi tốc độ vượt `stillSpeed`. `dragX` là quãng đi ngang (đơn vị `x`), bằng 0 khi `waving`. Kéo xoay không phụ thuộc `moving`; nếu phụ thuộc, tay đi ở tốc độ vừa sẽ không có tác dụng gì.
 - Khung hình cách nhau hơn 200 ms hoặc vị trí nhảy quá `maxJump` thì xóa mẫu, vì có thể MediaPipe đã chuyển sang bàn tay khác.
 
 ### twoHandZoom.ts
 
 ```ts
-export function updateZoom(s: ZoomState, hands: HandReading[], now: number, distance: number, t: ZoomThresholds):
-  { state: ZoomState; active: boolean; target: number | null };
+export function updateZoom(s: ZoomState, hands: HandReading[], frame: { now: number; aspect: number; camera: CameraRange }, t: ZoomConfig):
+  { state: ZoomState; busy: boolean; target: number | null };
 ```
 
 - Độ mở `d` là khoảng cách hai lòng bàn tay chia cho trung bình `size`. Nhờ phép chia này, lùi ra xa webcam không làm thu phóng.
-- Bắt đầu sau khi thấy hai tay liên tục `enterMs`, ghi lại `d0` và khoảng cách camera `D0`. Khoảng cách đích là `clamp(D0 * d0 / d, min, max)`; lúc bắt đầu `d = d0` nên camera không nhảy.
+- Bắt đầu sau khi thấy hai tay liên tục `enterMs`, ghi lại `d0` và khoảng cách camera `D0`. Khoảng cách đích là `clamp(D0 * (d0 / d) ^ sensitivity, min, max)`; lúc bắt đầu `d = d0` nên camera không nhảy.
 - Khi còn một tay hoặc không còn tay: dừng, và báo bận thêm `releaseMs`.
+- Hai tay gần nhau hơn `minGap` bị coi là một tay được nhận hai lần.
 
 ### interpretHands.ts
 
@@ -146,23 +148,24 @@ Thứ tự ưu tiên trong mỗi khung hình:
 3. Wave: sinh `photo` nếu Mode là FOCUS, ngược lại sinh `spin`.
 4. Tay đang di chuyển nhanh: không commit dáng tay.
 5. Dáng tay commit: sinh `mode` hoặc `capture`.
-6. SCATTER và tay chậm: sinh `drag`.
+6. SCATTER và không trong một cú vẫy: sinh `drag`.
 
 Tay chính khi thấy hai tay là tay gần vị trí tay chính ở khung trước nhất, vì thứ tự MediaPipe trả về có thể đổi.
 
-`Hold_Time` theo ngữ cảnh: thường là `holdMs`; VICTORY dùng `captureHoldMs`; FIST và OPEN khi đang ở FOCUS dùng `focusExitHoldMs`.
+`Hold_Time` theo ngữ cảnh: thường là `holdMs`; OPEN dùng `openHoldMs`, vì người dùng hay giơ tay mở lên rồi mới vẫy; VICTORY dùng `captureHoldMs`; khi đang ở FOCUS, FIST dùng `focusFistHoldMs` và OPEN dùng `focusOpenHoldMs`. OPEN dài hơn vì người dùng thường để tay mở giữa hai lần vẫy.
 
 ### spin.ts và SceneController
 
 ```ts
-export function decaySpin(velocity: number, dt: number, damping: number): number;
+export function decay(value: number, rate: number, dt: number): number;
 export function addWaveSpin(velocity: number, wave: Wave, s: SpinConfig): number; // chặn ở maxSpeed
 ```
 
-- `appState` thêm `spinVelocity` (rad/giây) và `dragX` (cộng dồn, SceneController đọc xong đặt về 0).
-- Mỗi khung hình: `rotation.y += (autoSpin + spinVelocity) * dt + dragX * π * 0.9`, rồi giảm `spinVelocity` theo `e^(-k·dt)`.
+- `appState` thêm `spinVelocity` (rad/giây) và `pendingTurn` (góc chờ xoay, SceneController dùng dần trong vài khung hình để chuyển động mượt).
+- Mỗi khung hình: `rotation.y` cộng `autoSpin * dt`, cộng tích phân của `spinVelocity` đang giảm theo `e^(-k·dt)`, cộng phần `pendingTurn` vừa dùng.
+- Wave ngược chiều đang xoay thì thay hẳn đà cũ, để cây luôn xoay theo cú vẫy mới nhất.
 - `autoSpin` như hiện tại, bằng 0 khi SCATTER có tay trong khung hoặc khi đang kéo chuột. Kéo chuột đặt `spinVelocity = 0`.
-- `spinVelocity` và `dragX` bằng 0 khi không có tay nên công thức trở lại đúng bản cũ (Requirement 10.1).
+- `spinVelocity` và `pendingTurn` bằng 0 khi không có tay nên công thức trở lại đúng bản cũ (Requirement 10.1).
 - `zoomTo(distance)`: dời camera dọc theo hướng `camera.position - controls.target`, có giảm chấn, rồi để `controls.update()` chạy như thường. OrbitControls tính lại khoảng cách từ vị trí camera mỗi lần cập nhật, nên cuộn chuột sau đó tiếp tục từ chỗ mới.
 - Không thu phóng bằng tay trong FOCUS vì ảnh đứng ở `z = 35`, camera có thể đi xuyên qua.
 
@@ -188,7 +191,7 @@ export class CaptureController {
 
 - `uiStore` thêm `saveState: 'idle' | 'saving' | 'saved' | 'failed'` và `countdown: number` (0 là không đếm). Máy trạng thái trong `SaveButton` chuyển vào đây để nút và cử chỉ dùng chung.
 - **Escape** hủy đếm ngược trước; chỉ khi không có gì để hủy mới đóng Onboarding_Dialog.
-- **Trình duyệt chặn:** cử chỉ không được tính là thao tác bấm. iOS sẽ chặn `window.open` và `saveImage` trả `false`; khi đó hiện "Failed" và trạng thái "Save blocked · tap Save Image". Chrome có thể hỏi quyền khi tải nhiều tệp liên tiếp.
+- **Trình duyệt chặn:** cử chỉ không được tính là thao tác bấm. iOS sẽ chặn `window.open` và `saveImage` trả `false`; khi đó nút hiện "Failed" và giữa màn hình hiện gợi ý bấm Save Image (`uiStore.saveHint`), vì dòng trạng thái webcam bị ghi đè mỗi khung hình. Chrome có thể hỏi quyền khi tải nhiều tệp liên tiếp.
 
 ### GestureService
 
@@ -222,12 +225,14 @@ Thêm vào `CONFIG.gestures`. Các số là **giá trị khởi đầu**, sẽ h
 | `pinchMinReach` | 1.1 | ngón trỏ phải vươn tối thiểu khi chụm |
 | `minHandSize` | 0.02 | như hiện tại |
 | `holdMs` | 180 | Hold_Time thông thường |
+| `openHoldMs` | 400 | Hold_Time của mở tay |
 | `captureHoldMs` | 500 | Hold_Time của chữ V |
-| `focusExitHoldMs` | 600 | Hold_Time để thoát FOCUS |
+| `focusFistHoldMs` | 600 | Hold_Time của nắm tay để thoát FOCUS |
+| `focusOpenHoldMs` | 1500 | Hold_Time của mở tay để thoát FOCUS |
 | `gapMs` | 100 | mất dấu ngắn vẫn tính là đang giữ |
-| `wave` | `windowMs` 250, `minTravel` 1.0, `stillSpeed` 1.5, `cooldownMs` 400, `settleMs` 150, `maxJump` 2.5 | độ dài tính theo bàn tay, tốc độ theo bàn tay/giây |
-| `spin` | `gain` 0.6, `maxSpeed` 5, `damping` 1.5 | quán tính xoay |
-| `zoom` | `enterMs` 200, `releaseMs` 400 | hai tay |
+| `wave` | `windowMs` 250, `minTravel` 1.5, `stillSpeed` 2.5, `cooldownMs` 600, `settleMs` 300, `maxJump` 3 | độ dài tính theo bàn tay, tốc độ theo bàn tay/giây |
+| `spin` | `gain` 0.2, `maxSpeed` 6, `damping` 1.5 | quán tính xoay |
+| `zoom` | `enterMs` 200, `gapMs` 100, `releaseMs` 500, `minGap` 0.6, `sensitivity` 0.7 | hai tay |
 
 `fistExtensionRatio` và `openExtensionRatio` bị bỏ, vì đã thay bằng cách xét từng ngón.
 
@@ -291,7 +296,7 @@ Thêm vào `CONFIG.gestures`. Các số là **giá trị khởi đầu**, sẽ h
 
 ### Property 7: Vẫy một lần rồi thu tay về chỉ sinh một Wave
 
-*For any* cú vẫy hợp lệ theo sau bởi chuyển động trở về vị trí đầu trong vòng `cooldownMs`, `trackMotion` sinh đúng một Wave.
+*For any* cú vẫy hợp lệ theo sau bởi chuyển động trở về vị trí đầu trước khi tay nghỉ đủ `settleMs`, `trackMotion` sinh đúng một Wave.
 
 **Validates: Requirements 6.5, 7.3**
 

@@ -168,6 +168,77 @@ describe('SceneController', () => {
     controller.dispose();
   });
 
+  describe('xoay bằng tay', () => {
+    const run = (count: number) => {
+      for (let i = 0; i < count; i++) frame();
+    };
+
+    it('đà xoay tắt dần rồi trở về tự xoay', () => {
+      const { controller, appState } = create();
+      const start = appState.rotation.y;
+      appState.spinVelocity = -3;
+      run(500);
+      const { damping } = CONFIG.gestures.spin;
+      expect(appState.rotation.y - start).toBeCloseTo(-3 / damping + 0.3 * 8, 3);
+      const before = appState.rotation.y;
+      frame();
+      expect(appState.rotation.y - before).toBeCloseTo(0.3 * 0.016, 4);
+      controller.dispose();
+    });
+
+    it('kéo chuột thì dừng đà xoay', () => {
+      const { controller, appState } = create();
+      appState.spinVelocity = 3;
+      appState.pendingTurn = 1;
+      appState.userControllingCamera = true;
+      const { y } = appState.rotation;
+      frame();
+      expect(appState).toMatchObject({ spinVelocity: 0, pendingTurn: 0 });
+      expect(appState.rotation.y).toBe(y);
+      controller.dispose();
+    });
+
+    it('SCATTER có tay: xoay ngang đúng quãng tay đi, nghiêng theo vị trí tay', () => {
+      const { controller, appState } = create();
+      appState.mode = 'SCATTER';
+      appState.hand = { detected: true, y: 0.5 };
+      appState.pendingTurn = 1.2;
+      const { y } = appState.rotation;
+      run(500);
+      expect(appState.rotation.y - y).toBeCloseTo(1.2, 5);
+      expect(appState.rotation.x).toBeCloseTo((0.5 * Math.PI) / 4, 3);
+      controller.dispose();
+    });
+  });
+
+  it.each([0.5, 1, 2])('cuộn chuột thu phóng từ từ, như nhau khi devicePixelRatio là %s', (ratio) => {
+    vi.stubGlobal('devicePixelRatio', ratio);
+    const { controller } = create();
+    const { controls } = (controller as any).stage;
+    const start = controls.getDistance();
+    const wheel = new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true });
+    container.querySelector('canvas')!.dispatchEvent(wheel);
+
+    expect(wheel.defaultPrevented).toBe(true);
+    expect(controls.getDistance()).toBeCloseTo(start, 6);
+    frame();
+    expect(controls.getDistance()).toBeGreaterThan(start);
+    expect(controls.getDistance()).toBeLessThan(start * 1.01);
+    for (let i = 0; i < 200; i++) frame();
+    expect(controls.getDistance()).toBeCloseTo(start * 1.02, 2);
+    controller.dispose();
+  });
+
+  it('zoomTo trượt tới đích, cuộn chuột tiếp từ đó', () => {
+    const { controller } = create();
+    controller.zoomTo(30);
+    for (let i = 0; i < 200; i++) frame();
+    expect(controller.cameraDistance).toBeCloseTo(30, 2);
+    container.querySelector('canvas')!.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true }));
+    expect(controller.cameraDistance).toBeCloseTo(30.6, 2);
+    controller.dispose();
+  });
+
   it('không sửa CONFIG dùng chung', () => {
     const before = structuredClone(CONFIG);
     create({ forcedQuality: 'low' }).controller.dispose();

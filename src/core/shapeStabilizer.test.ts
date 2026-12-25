@@ -51,8 +51,8 @@ const frames = fc
 
 describe('stabilize', () => {
   // Feature: hand-control-upgrade, Property 3
-  it('Property 3: Chỉ commit sau khi giữ đủ lâu, và chỉ một lần', () => {
-    fc.assert(
+  it('Property 3: Chỉ commit sau khi giữ đủ lâu, và chỉ một lần', async () => {
+    await fc.assert(
       fc.property(frames, (input) => {
         let lastCommit: HandShape | null = null;
 
@@ -91,10 +91,10 @@ describe('stabilize', () => {
   });
 
   // Feature: hand-control-upgrade, Property 4
-  it('Property 4: Kết quả không phụ thuộc tốc độ khung hình', () => {
+  it('Property 4: Kết quả không phụ thuộc tốc độ khung hình', async () => {
     const held = fc.tuple(shape, fc.integer({ min: timing.holdMs + 140, max: 900 }));
     const pause = fc.tuple(fc.constant<HandShape>('NONE'), fc.integer({ min: timing.gapMs + 140, max: 600 }));
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.oneof({ weight: 3, arbitrary: held }, { weight: 1, arbitrary: pause }), { maxLength: 8 }), (segments) => {
         const expected = segments
           .map(([s]) => s)
@@ -106,8 +106,8 @@ describe('stabilize', () => {
   });
 
   // Feature: hand-control-upgrade, Property 5
-  it('Property 5: Tiến trình hợp lệ', () => {
-    fc.assert(
+  it('Property 5: Tiến trình hợp lệ', async () => {
+    await fc.assert(
       fc.property(frames, (input) => {
         const output = run(input);
         output.forEach((frame, i) => {

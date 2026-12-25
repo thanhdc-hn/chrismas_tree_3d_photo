@@ -4,7 +4,7 @@ import { DEMO_SEQUENCE, INITIAL_DEMO_STATE, advanceDemo, type DemoState } from '
 
 describe('advanceDemo', () => {
   // Feature: react-migration, Property 9
-  it('Property 9: Chuỗi demo khớp mô hình tham chiếu', () => {
+  it('Property 9: Chuỗi demo khớp mô hình tham chiếu', async () => {
     const order = ['TREE', 'SCATTER', 'FOCUS'];
     const holds = [6, 5, 4];
     const dts = fc.array(
@@ -12,7 +12,7 @@ describe('advanceDemo', () => {
       { minLength: 1, maxLength: 200 },
     );
 
-    fc.assert(
+    await fc.assert(
       fc.property(dts, (steps) => {
         let state: DemoState = INITIAL_DEMO_STATE;
         let transitions = 0;

@@ -3,6 +3,7 @@ import type { HandLandmarker } from '@mediapipe/tasks-vision';
 import type { Object3D } from 'three';
 import type { Landmarks } from '../core/handShape';
 import { INITIAL_HAND_STATE, interpretHands, type HandAction, type HandState } from '../core/interpretHands';
+import { addWaveSpin } from '../core/spin';
 import type { UiStore } from '../state/uiStore';
 import type { AppState, Config, Mode } from '../types';
 import type { HandOverlay } from './HandOverlay';
@@ -18,6 +19,11 @@ const MODE_LABEL: Record<Mode, string> = {
   FOCUS: 'Pinch · Photo',
 };
 
+// Tree rotation when the hand moves by half the preview's width
+const TURN_PER_UNIT = Math.PI * 0.9;
+
+const NOTICE_MS = 900;
+
 // Consecutive failed frames before telling the user
 const ERROR_LIMIT = 30;
 
@@ -26,6 +32,9 @@ export interface GestureDeps {
   ui: UiStore;
   config: Config;
   pickPhoto: () => Object3D | null;
+  pickAdjacentPhoto: (step: -1 | 1) => Object3D | null;
+  camera: { readonly cameraDistance: number; zoomTo: (distance: number) => void };
+  capture: { readonly locked: boolean; startCountdown: () => void };
 }
 
 /** Methods never reject. dispose() may run during any await, so check `disposed` after each one. */
@@ -37,6 +46,7 @@ export class GestureService {
   private video: HTMLVideoElement | null = null;
   private overlay: HandOverlay | null = null;
   private hands: HandState = INITIAL_HAND_STATE;
+  private notice = { text: '', until: 0 };
   private lastVideoTime = -1;
   private consecutiveErrors = 0;
   private rafId = 0;
@@ -152,32 +162,70 @@ export class GestureService {
   };
 
   private apply(landmarks: readonly Landmarks[], video: HTMLVideoElement, now: number): void {
-    const { appState, ui, config } = this.deps;
+    const { appState, ui, config, camera, capture } = this.deps;
     const aspect = video.videoWidth / video.videoHeight;
     const { state, actions, hand, progress } = interpretHands(
       this.hands,
       landmarks,
-      { now, aspect },
+      {
+        now,
+        aspect,
+        mode: appState.mode,
+        camera: { ...config.camera, distance: camera.cameraDistance },
+        locked: capture.locked,
+      },
       config.gestures,
     );
     this.hands = state;
-    actions.forEach((action) => this.perform(action));
+    actions.forEach((action) => this.perform(action, now));
     this.overlay?.draw(landmarks, hand, progress, video);
 
     appState.hand.detected = hand !== null;
+    const notice = now < this.notice.until ? this.notice.text : null;
     if (hand) {
-      appState.hand.x = hand.x;
       appState.hand.y = hand.y;
       ui.patch({
-        status: MODE_LABEL[appState.mode],
+        status: notice ?? MODE_LABEL[appState.mode],
         debug: `${hand.shape} · size ${hand.size.toFixed(2)} · pinch ${hand.pinch.toFixed(2)} · reach ${hand.reach.toFixed(2)}`,
       });
     } else if (!landmarks.length) {
-      ui.patch({ status: 'No hand detected', debug: '—' });
+      ui.patch({ status: notice ?? 'No hand detected', debug: '—' });
     }
   }
 
-  private perform({ shape }: HandAction): void {
+  private perform(action: HandAction, now: number): void {
+    const { appState, config, pickAdjacentPhoto, camera, capture } = this.deps;
+    switch (action.type) {
+      case 'mode':
+        this.changeMode(action.shape);
+        break;
+      case 'capture':
+        capture.startCountdown();
+        this.notify('V sign · Photo', now);
+        break;
+      case 'zoom':
+        camera.zoomTo(action.distance);
+        this.notify('Two hands · Zoom', now);
+        break;
+      case 'spin':
+        appState.spinVelocity = addWaveSpin(appState.spinVelocity, action.wave, config.gestures.spin);
+        this.notify(action.wave.direction === 1 ? 'Wave · Spin right' : 'Wave · Spin left', now);
+        break;
+      case 'photo':
+        appState.focusTarget = pickAdjacentPhoto(action.step);
+        this.notify(action.step === 1 ? 'Wave · Next photo' : 'Wave · Previous photo', now);
+        break;
+      case 'drag':
+        appState.pendingTurn += action.dx * TURN_PER_UNIT;
+        break;
+    }
+  }
+
+  private notify(text: string, now: number): void {
+    this.notice = { text, until: now + NOTICE_MS };
+  }
+
+  private changeMode(shape: 'FIST' | 'PINCH' | 'OPEN'): void {
     const { appState, pickPhoto } = this.deps;
     switch (shape) {
       case 'FIST':
@@ -204,7 +252,7 @@ async function loadLandmarker(): Promise<HandLandmarker> {
   return HandLandmarker.createFromOptions(vision, {
     baseOptions: { modelAssetPath: MODEL_PATH, delegate: 'GPU' },
     runningMode: 'VIDEO',
-    numHands: 1,
+    numHands: 2,
   });
 }
 

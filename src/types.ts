@@ -8,8 +8,12 @@ export type ParticleType = 'BOX' | 'GOLD_BOX' | 'GOLD_SPHERE' | 'RED' | 'CANE' |
 export interface AppState {
   mode: Mode;
   focusTarget: Object3D | null;
-  hand: { detected: boolean; x: number; y: number };
+  hand: { detected: boolean; y: number };
   rotation: { x: number; y: number };
+  /** Spin left over from waves, in rad/s. */
+  spinVelocity: number;
+  /** Hand movement not yet turned into rotation, in rad. */
+  pendingTurn: number;
   userControllingCamera: boolean;
 }
 
@@ -24,11 +28,58 @@ export interface HandShapeThresholds {
   minHandSize: number;
 }
 
+/** Distances are in hand lengths (wrist to middle knuckle), speeds in hand lengths per second. */
+export interface WaveConfig {
+  windowMs: number;
+  /** Sideways travel within windowMs that makes a wave. */
+  minTravel: number;
+  /** Faster hands are not holding a shape. */
+  stillSpeed: number;
+  /** Shortest time between two waves. */
+  cooldownMs: number;
+  /** How long the hand must rest before a wave the other way counts. */
+  settleMs: number;
+  /** A larger step between two frames is another hand. */
+  maxJump: number;
+}
+
+export interface SpinConfig {
+  /** Spin per unit of wave speed, in rad. */
+  gain: number;
+  /** In rad/s. */
+  maxSpeed: number;
+  /** Higher stops sooner. */
+  damping: number;
+}
+
+export interface ZoomConfig {
+  /** How long both hands must be visible before zooming, in ms. */
+  enterMs: number;
+  /** Losing a hand for this long does not end the zoom, in ms. */
+  gapMs: number;
+  /** Other gestures stay off for this long after zooming, in ms. */
+  releaseMs: number;
+  /** Two hands closer than this are one hand seen twice, in hand lengths. */
+  minGap: number;
+  /** At 1, doubling the gap halves the camera distance. Lower is slower. */
+  sensitivity: number;
+}
+
 export interface GestureConfig extends HandShapeThresholds {
   /** How long a shape must be held before it counts, in ms. */
   holdMs: number;
+  /** Longer for an open palm, because people raise one before waving. */
+  openHoldMs: number;
   /** Losing the hand for this long does not interrupt a hold, in ms. */
   gapMs: number;
+  /** Hold times that leave a photo. */
+  focusFistHoldMs: number;
+  focusOpenHoldMs: number;
+  /** Hold time of the V sign. */
+  captureHoldMs: number;
+  wave: WaveConfig;
+  spin: SpinConfig;
+  zoom: ZoomConfig;
 }
 
 export interface QualityPreset {
@@ -42,7 +93,15 @@ export interface Config {
   colors: { bg: number; fog: number; champagneGold: number; deepGreen: number; accentRed: number };
   quality: Record<QualityTier, QualityPreset>;
   particles: { treeHeight: number; treeRadius: number };
-  camera: { z: number; minDistance: number; maxDistance: number };
+  camera: {
+    z: number;
+    minDistance: number;
+    maxDistance: number;
+    /** Distance change per wheel notch, as a fraction. */
+    zoomStep: number;
+    /** Lower glides longer. */
+    zoomEasing: number;
+  };
   photos: { maxCount: number; loops: number; placeholderCount: number };
   preload: { manifest: string; fallbackImages: string[] };
   gestures: GestureConfig;

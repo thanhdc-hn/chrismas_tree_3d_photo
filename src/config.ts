@@ -24,6 +24,8 @@ export const CONFIG: Config = {
     z: 50,
     minDistance: 15,
     maxDistance: 120,
+    zoomStep: 0.02,
+    zoomEasing: 6,
   },
 
   photos: {
@@ -51,6 +53,13 @@ export const CONFIG: Config = {
     pinchMinReach: 1.1,
     minHandSize: 0.02,
     holdMs: 180,
+    openHoldMs: 400,
     gapMs: 100,
+    focusFistHoldMs: 600,
+    focusOpenHoldMs: 1500,
+    captureHoldMs: 500,
+    wave: { windowMs: 250, minTravel: 1.5, stillSpeed: 2.5, cooldownMs: 600, settleMs: 300, maxJump: 3 },
+    spin: { gain: 0.2, maxSpeed: 6, damping: 1.5 },
+    zoom: { enterMs: 200, gapMs: 100, releaseMs: 500, minGap: 0.6, sensitivity: 0.7 },
   },
 };

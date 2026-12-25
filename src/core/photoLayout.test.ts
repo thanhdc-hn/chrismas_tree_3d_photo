@@ -8,8 +8,8 @@ const EPS = 1e-9;
 
 describe('computePhotoPositions', () => {
   // Feature: react-migration, Property 13
-  it('Property 13: Bố cục ảnh nằm trong giới hạn cây và không trùng nhau', () => {
-    fc.assert(
+  it('Property 13: Bố cục ảnh nằm trong giới hạn cây và không trùng nhau', async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: CONFIG.photos.maxCount }), (n) => {
         const points = computePhotoPositions(n, params);
         expect(points).toHaveLength(n);

@@ -57,14 +57,14 @@ afterEach(() => {
 
 describe('PhotoManager', () => {
   // Feature: react-migration, Property 11
-  it('Property 11: Số ảnh không bao giờ vượt maxCount', () => {
+  it('Property 11: Số ảnh không bao giờ vượt maxCount', async () => {
     const action = fc.oneof(
       fc.record({ kind: fc.constant('texture' as const) }),
       fc.record({ kind: fc.constant('files' as const), size: fc.nat({ max: 15 }) }),
       fc.record({ kind: fc.constant('settle' as const), pick: fc.nat(), ok: fc.boolean() }),
     );
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 12 }), fc.array(action, { maxLength: 60 }), (max, actions) => {
         pending = [];
         const ctx = createContext(max);

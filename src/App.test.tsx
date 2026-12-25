@@ -154,6 +154,57 @@ describe('SaveButton', () => {
   });
 });
 
+describe('chụp bằng chữ V', () => {
+  const countdown = () => byId('countdown')?.textContent;
+  const startCountdown = () => act(() => live(mocks.gestures)[0].deps.capture.startCountdown());
+
+  it('hiện 3-2-1 rồi lưu, nút Save hiện cùng trạng thái', async () => {
+    vi.useFakeTimers();
+    render(<App />);
+    startCountdown();
+    expect(countdown()).toContain('3');
+    expect((byId('save-btn') as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2000)));
+    expect(countdown()).toContain('1');
+    expect(mocks.controllers[0].saveImage).not.toHaveBeenCalled();
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1000)));
+    expect(mocks.controllers[0].saveImage).toHaveBeenCalledTimes(1);
+    expect(countdown()).toBe('');
+    expect(byId('save-btn')?.textContent).toBe('Saved');
+  });
+
+  it('Escape hủy đếm ngược trước, chưa đóng hướng dẫn', async () => {
+    vi.useFakeTimers();
+    render(<App />);
+    startCountdown();
+    press('Escape');
+    expect(countdown()).toBe('');
+    expect(byId('onboarding')?.hidden).toBe(false);
+    press('Escape');
+    expect(byId('onboarding')?.hidden).toBe(true);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
+    expect(mocks.controllers[0].saveImage).not.toHaveBeenCalled();
+  });
+
+  it('unmount khi đang đếm thì không lưu', async () => {
+    vi.useFakeTimers();
+    const { unmount } = render(<App />);
+    startCountdown();
+    unmount();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(mocks.controllers[0].saveImage).not.toHaveBeenCalled();
+  });
+
+  it('tự lưu bị chặn thì gợi ý bấm nút', async () => {
+    vi.useFakeTimers();
+    render(<App />);
+    mocks.controllers[0].saveImage.mockResolvedValue(false);
+    startCountdown();
+    await act(async () => void (await vi.advanceTimersByTimeAsync(3000)));
+    expect(countdown()).toContain('Press Save Image');
+  });
+});
+
 describe('Onboarding', () => {
   const isOpen = () => !byId('onboarding')?.hidden;
 

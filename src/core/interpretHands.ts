@@ -1,38 +1,97 @@
-import type { GestureConfig } from '../types';
+import type { GestureConfig, Mode } from '../types';
+import { INITIAL_MOTION, trackMotion, type MotionState, type Wave } from './handMotion';
 import { readHand, type HandReading, type HandShape, type Landmarks } from './handShape';
+import { INITIAL_ZOOM, updateZoom, type CameraRange, type ZoomState } from './twoHandZoom';
 import { INITIAL_STABILIZER, stabilize, type StabilizerState } from './shapeStabilizer';
 
 export interface HandState {
   stabilizer: StabilizerState;
+  motion: MotionState;
+  zoom: ZoomState;
 }
 
-export const INITIAL_HAND_STATE: Readonly<HandState> = { stabilizer: INITIAL_STABILIZER };
+export const INITIAL_HAND_STATE: Readonly<HandState> = {
+  stabilizer: INITIAL_STABILIZER,
+  motion: INITIAL_MOTION,
+  zoom: INITIAL_ZOOM,
+};
 
-export interface HandAction {
-  type: 'mode';
-  shape: Extract<HandShape, 'FIST' | 'PINCH' | 'OPEN'>;
-}
+export type HandAction =
+  | { type: 'mode'; shape: Extract<HandShape, 'FIST' | 'PINCH' | 'OPEN'> }
+  | { type: 'capture' }
+  | { type: 'zoom'; distance: number }
+  | { type: 'spin'; wave: Wave }
+  | { type: 'photo'; step: -1 | 1 }
+  | { type: 'drag'; dx: number };
 
 export interface HandFrame {
   /** In ms. */
   now: number;
   /** Video width / height. */
   aspect: number;
+  mode: Mode;
+  camera: CameraRange;
+  /** Ignore gestures, but keep following the hands. */
+  locked: boolean;
 }
 
 export function interpretHands(
   s: HandState,
   hands: readonly Landmarks[],
-  { now, aspect }: HandFrame,
+  frame: HandFrame,
   g: GestureConfig,
 ): { state: HandState; actions: HandAction[]; hand: HandReading | null; progress: number } {
-  const hand = hands.length ? readHand(hands[0], aspect, g) : null;
-  const { state: stabilizer, committedNow } = stabilize(s.stabilizer, hand?.shape ?? 'NONE', now, g);
+  const { now, aspect, mode, locked } = frame;
+  const readings = hands.flatMap((lm) => readHand(lm, aspect, g) ?? []);
+  const hand = pickPrimary(readings, s.motion.hand);
+
+  // A photo sits close to the camera, which could pass through it
+  const zoomHands = mode === 'FOCUS' || locked ? [] : readings;
+  const { state: zoom, busy, target } = updateZoom(s.zoom, zoomHands, frame, g.zoom);
+
+  const { state: motion, moving, waving, dragX, wave } = trackMotion(s.motion, busy ? null : hand, frame, g.wave);
+
+  // A shape only counts while the hand rests, so an open palm can wave without scattering the tree
+  const shape = hand && !busy && !moving && !waving ? hand.shape : 'NONE';
+  const { state: stabilizer, committedNow } = stabilize(s.stabilizer, shape, now, {
+    holdMs: holdTime(shape, mode, g),
+    gapMs: g.gapMs,
+  });
+
+  const state = { stabilizer, motion, zoom };
+  // Still tracked above, so a V sign held through the countdown does not count twice
+  if (locked) return { state, actions: [], hand, progress: 0 };
 
   const actions: HandAction[] = [];
+  if (target !== null) actions.push({ type: 'zoom', distance: target });
+  if (wave) {
+    // Like swiping on a phone: left brings in the next photo
+    actions.push(
+      mode === 'FOCUS' ? { type: 'photo', step: wave.direction === -1 ? 1 : -1 } : { type: 'spin', wave },
+    );
+  } else if (mode === 'SCATTER' && dragX !== 0) {
+    actions.push({ type: 'drag', dx: dragX });
+  }
   if (committedNow === 'FIST' || committedNow === 'PINCH' || committedNow === 'OPEN') {
     actions.push({ type: 'mode', shape: committedNow });
+  } else if (committedNow === 'VICTORY') {
+    actions.push({ type: 'capture' });
   }
 
-  return { state: { stabilizer }, actions, hand, progress: stabilizer.progress };
+  return { state, actions, hand, progress: stabilizer.progress };
+}
+
+/** MediaPipe may list the hands in a different order each frame, so follow the nearest one. */
+function pickPrimary(hands: readonly HandReading[], previous: HandReading | null): HandReading | null {
+  if (!previous) return hands[0] ?? null;
+  const distance = (h: HandReading) => Math.hypot(h.x - previous.x, h.y - previous.y);
+  return hands.reduce<HandReading | null>((best, h) => (best && distance(best) <= distance(h) ? best : h), null);
+}
+
+/** An open palm or leaving a photo takes longer, which leaves time to wave. */
+function holdTime(shape: HandShape, mode: Mode, g: GestureConfig): number {
+  if (shape === 'VICTORY') return g.captureHoldMs;
+  if (shape === 'OPEN') return mode === 'FOCUS' ? g.focusOpenHoldMs : g.openHoldMs;
+  if (shape === 'FIST' && mode === 'FOCUS') return g.focusFistHoldMs;
+  return g.holdMs;
 }

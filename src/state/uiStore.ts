@@ -1,3 +1,5 @@
+export type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
+
 export interface UiState {
   status: string;
   debug: string;
@@ -8,6 +10,11 @@ export interface UiState {
   webcamVisible: boolean;
   /** False until the guide is dismissed, so the permission prompt never comes first. */
   cameraAllowed: boolean;
+  saveState: SaveState;
+  /** Seconds until the V sign takes a photo, 0 when not counting. */
+  countdown: number;
+  /** The V sign could not save, so ask for a click. */
+  saveHint: boolean;
 }
 
 export interface UiStore {
@@ -28,6 +35,9 @@ export function createUiStore(initial: Partial<UiState> = {}): UiStore {
     loaderVisible: true,
     webcamVisible: true,
     cameraAllowed: false,
+    saveState: 'idle',
+    countdown: 0,
+    saveHint: false,
     ...initial,
   };
   const listeners = new Set<() => void>();

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { DEMO_SEQUENCE, INITIAL_DEMO_STATE, advanceDemo, type DemoState } from '../core/demoSequence';
 import { resolveTier, type DeviceEnv } from '../core/quality';
+import { decay } from '../core/spin';
+import { wheelZoom } from '../core/zoom';
 import { clampDelta } from '../core/time';
 import type { AppState, Config, ResolvedConfig } from '../types';
 import { saveImage } from './capture';
@@ -10,6 +12,9 @@ import { PhotoManager } from './photos';
 import { createStage, resizeStage, type Stage } from './scene';
 import { createSnow, type Snow } from './snow';
 import { createDust, createTree, updateStar, type Star } from './tree';
+
+// Spreads each webcam frame's turn over several render frames
+const TURN_EASING = 15;
 
 export interface SceneDeps {
   appState: AppState;
@@ -28,10 +33,12 @@ export class SceneController {
   private readonly star: Star;
   private readonly snow: Snow;
   private demo: DemoState | null = null;
+  /** Camera distance being eased towards. */
+  private zoomTarget: number | null = null;
   private rafId = 0;
   private disposed = false;
 
-  constructor(container: HTMLElement, { appState, config, demo, forcedQuality }: SceneDeps) {
+  constructor(private readonly container: HTMLElement, { appState, config, demo, forcedQuality }: SceneDeps) {
     this.appState = appState;
     const resolved = resolveConfig(config, forcedQuality);
 
@@ -55,6 +62,7 @@ export class SceneController {
     if (demo.active) this.enterDemoStep(INITIAL_DEMO_STATE);
 
     window.addEventListener('resize', this.onResize);
+    container.addEventListener('wheel', this.onWheel, { capture: true, passive: false });
 
     // Start rendering before anything that needs the network
     this.animate();
@@ -69,6 +77,15 @@ export class SceneController {
     return this.photos.pickAdjacent(this.appState.focusTarget, step);
   }
 
+  /** Where the camera is heading while it eases. */
+  get cameraDistance(): number {
+    return this.zoomTarget ?? this.stage.controls.getDistance();
+  }
+
+  zoomTo(distance: number): void {
+    this.zoomTarget = distance;
+  }
+
   async saveImage(): Promise<boolean> {
     if (this.disposed) return false;
     return saveImage(this.stage.composer, this.stage.renderer);
@@ -80,6 +97,7 @@ export class SceneController {
 
     cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this.onResize);
+    this.container.removeEventListener('wheel', this.onWheel, { capture: true });
 
     const { scene, renderer, composer, bloomPass, controls, environment } = this.stage;
     controls.dispose();
@@ -100,6 +118,14 @@ export class SceneController {
 
   private readonly onResize = (): void => resizeStage(this.stage);
 
+  // Replaces OrbitControls' wheel zoom, which has no easing and jumps to the limits when devicePixelRatio < 1
+  private readonly onWheel = (e: WheelEvent): void => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (this.appState.userControllingCamera) return;
+    this.zoomTo(wheelZoom(this.cameraDistance, e.deltaY, this.ctx.config.camera));
+  };
+
   private readonly animate = (): void => {
     if (this.disposed) return;
     this.rafId = requestAnimationFrame(this.animate);
@@ -117,6 +143,7 @@ export class SceneController {
     this.snow.update(dt);
     updateStar(this.star, ctx);
 
+    this.updateZoom(dt);
     stage.controls.update();
     stage.composer.render();
   };
@@ -135,15 +162,41 @@ export class SceneController {
     this.appState.focusTarget = mode === 'FOCUS' ? this.pickRandomPhoto() : null;
   }
 
+  private updateZoom(dt: number): void {
+    // Dragging or pinching takes over
+    if (this.appState.userControllingCamera) this.zoomTarget = null;
+    if (this.zoomTarget === null) return;
+
+    const { camera, controls } = this.stage;
+    const distance = controls.getDistance();
+    const remaining = decay(distance - this.zoomTarget, this.ctx.config.camera.zoomEasing, dt);
+    const next = this.zoomTarget + remaining;
+    camera.position.sub(controls.target).multiplyScalar(next / distance).add(controls.target);
+    if (Math.abs(remaining) < 0.001) this.zoomTarget = null;
+  }
+
   private updateRotation(dt: number): void {
-    const { mode, hand, rotation, userControllingCamera } = this.appState;
+    const { appState } = this;
+    const { mode, hand, rotation, userControllingCamera } = appState;
 
     if (mode === 'SCATTER' && hand.detected) {
-      rotation.y += (hand.x * Math.PI * 0.9 - rotation.y) * 3.0 * dt;
       rotation.x += (hand.y * Math.PI * 0.25 - rotation.x) * 3.0 * dt;
     } else if (!userControllingCamera) {
       rotation.y += (mode === 'TREE' ? 0.3 : 0.1) * dt;
       if (mode === 'TREE') rotation.x -= rotation.x * 2.0 * dt;
+    }
+
+    if (userControllingCamera) {
+      appState.spinVelocity = 0;
+      appState.pendingTurn = 0;
+    } else {
+      const { damping } = this.ctx.config.gestures.spin;
+      const spinVelocity = decay(appState.spinVelocity, damping, dt);
+      const pendingTurn = decay(appState.pendingTurn, TURN_EASING, dt);
+      // The first term is the integral of the decaying velocity over dt
+      rotation.y += (appState.spinVelocity - spinVelocity) / damping + (appState.pendingTurn - pendingTurn);
+      appState.spinVelocity = spinVelocity;
+      appState.pendingTurn = pendingTurn;
     }
 
     this.ctx.mainGroup.rotation.y = rotation.y;

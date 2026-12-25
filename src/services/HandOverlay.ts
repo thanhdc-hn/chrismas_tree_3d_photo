@@ -8,7 +8,6 @@ const BONES = [
   [13, 17, 18, 19, 20],
   [0, 17],
 ];
-const MIDDLE_KNUCKLE = 9;
 
 const BONE_COLOR = 'rgba(212, 175, 55, 0.8)';
 const JOINT_COLOR = '#fceea7';
@@ -38,7 +37,7 @@ export class HandOverlay {
     }
     this.clear();
     for (const lm of hands) this.drawSkeleton(ctx, lm);
-    if (hand && progress > 0) this.drawRing(ctx, hands[0], hand.size, progress);
+    if (hand && progress > 0) this.drawRing(ctx, hand, progress);
   }
 
   clear(): void {
@@ -65,13 +64,15 @@ export class HandOverlay {
     }
   }
 
-  private drawRing(ctx: CanvasRenderingContext2D, lm: Landmarks, size: number, progress: number): void {
+  private drawRing(ctx: CanvasRenderingContext2D, { x, y, size }: HandReading, progress: number): void {
     const { width, height } = this.canvas;
-    const { x, y } = lm[MIDDLE_KNUCKLE];
+    // Back from the mirrored [-1, 1] range to the video's own coordinates
+    const centerX = ((1 - x) / 2) * width;
+    const centerY = ((1 + y) / 2) * height;
     const arc = (color: string, turn: number) => {
       ctx.strokeStyle = color;
       ctx.beginPath();
-      ctx.arc(x * width, y * height, size * height * 0.6, -Math.PI / 2, Math.PI * (2 * turn - 0.5));
+      ctx.arc(centerX, centerY, size * height * 0.6, -Math.PI / 2, Math.PI * (2 * turn - 0.5));
       ctx.stroke();
     };
     ctx.lineWidth = width * 0.014;

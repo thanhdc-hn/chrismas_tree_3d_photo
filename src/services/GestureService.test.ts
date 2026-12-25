@@ -51,7 +51,7 @@ const PINCH = OPEN.map((p, i) => (i === 4 || i === 8 ? { x: (OPEN[3].x + OPEN[7]
 const TINY = OPEN.map(({ x, y }) => ({ x: x * 0.01, y: y * 0.01 }));
 
 const FRAME_MS = 33;
-const HOLD_FRAMES = Math.ceil(CONFIG.gestures.holdMs / FRAME_MS) + 1;
+const HOLD_FRAMES = Math.ceil(CONFIG.gestures.openHoldMs / FRAME_MS) + 1;
 
 let frames: Map<number, FrameRequestCallback>;
 let now: number;
@@ -63,7 +63,11 @@ function setup() {
   const appState = createAppState();
   const ui = createUiStore();
   const pickPhoto = vi.fn(() => new Object3D());
-  const service = new GestureService({ appState, ui, config: CONFIG, pickPhoto });
+  const pickAdjacentPhoto = vi.fn((_step: -1 | 1) => new Object3D());
+  const camera = { cameraDistance: 50, zoomTo: vi.fn() };
+  const capture = { locked: false, startCountdown: vi.fn() };
+  const deps = { appState, ui, config: CONFIG, pickPhoto, pickAdjacentPhoto, camera, capture };
+  const service = new GestureService(deps);
   const overlay = { draw: vi.fn(), clear: vi.fn() };
   const video = fakeVideo();
 
@@ -84,7 +88,7 @@ function setup() {
     video.currentTime = 1;
     video.dispatchEvent(new Event('loadeddata'));
   };
-  return { appState, ui, pickPhoto, service, overlay, video, frame, show, startCamera, start };
+  return { deps, appState, ui, pickPhoto, pickAdjacentPhoto, camera, capture, service, overlay, video, frame, show, startCamera, start };
 }
 
 beforeEach(() => {
@@ -136,7 +140,7 @@ describe('cử chỉ', () => {
     show(POINTING);
     expect(appState.mode).toBe('FOCUS');
 
-    show(FIST);
+    show(FIST, 25);
     expect(appState).toMatchObject({ mode: 'TREE', focusTarget: null });
     expect(ui.getState().status).toBe('Fist · Tree');
   });
@@ -165,9 +169,9 @@ describe('cử chỉ', () => {
 
     show(OPEN);
     const before = ui.getState();
-    const { x } = appState.hand;
+    const { y } = appState.hand;
     show(TINY);
-    expect(appState.hand).toMatchObject({ detected: false, x });
+    expect(appState.hand).toMatchObject({ detected: false, y });
     expect(appState.mode).toBe('SCATTER');
     expect(ui.getState()).toBe(before);
 
@@ -183,8 +187,73 @@ describe('cử chỉ', () => {
     const [hands, hand, progress, size] = overlay.draw.mock.lastCall!;
     expect(hands).toEqual([OPEN]);
     expect(hand.shape).toBe('OPEN');
-    expect(progress).toBeCloseTo((2 * FRAME_MS) / CONFIG.gestures.holdMs);
+    expect(progress).toBeCloseTo((2 * FRAME_MS) / CONFIG.gestures.openHoldMs);
     expect(size).toBe(video);
+  });
+
+  it('giữ chữ V thì bắt đầu đếm ngược; khi đang khóa thì giữ nguyên Mode', async () => {
+    const { appState, capture, ui, show, start } = setup();
+    await start();
+    show(sample('victory'), 20);
+    expect(capture.startCountdown).toHaveBeenCalledTimes(1);
+    expect(ui.getState().status).toBe('V sign · Photo');
+    capture.locked = true;
+    show(OPEN, 60);
+    expect(appState.mode).toBe('TREE');
+  });
+
+  it('kéo hai tay ra xa thì đưa camera lại gần', async () => {
+    const { camera, ui, frame, start } = setup();
+    await start();
+    const small = OPEN.map((p) => ({ x: p.x * 0.3, y: p.y * 0.3 }));
+    for (let i = 0; i < 30; i++) {
+      const shift = 0.3 + i * 0.01;
+      landmarker.detectForVideo.mockReturnValue({ landmarks: [small, small.map((p) => ({ ...p, x: p.x + shift }))] });
+      frame();
+    }
+    const targets = camera.zoomTo.mock.calls.map(([distance]) => distance);
+    expect(targets[0]).toBeCloseTo(50);
+    expect(targets.at(-1)).toBeLessThan(45);
+    expect(ui.getState().status).toBe('Two hands · Zoom');
+  });
+
+  describe('vẫy tay', () => {
+    // Raw landmarks are not mirrored, so moving left here is right for the user
+    const swipe = (hand: Point[], shift: number, { show }: Pick<ReturnType<typeof setup>, 'show'>) => {
+      for (let i = 1; i <= 8; i++) show(hand.map((p) => ({ ...p, x: p.x + (shift * i) / 8 })), 1);
+    };
+
+    it('khi TREE thì tạo đà xoay và báo trạng thái một lúc', async () => {
+      const app = setup();
+      await app.start();
+      app.show(OPEN, 2);
+      swipe(OPEN, -0.8, app);
+      expect(app.appState.spinVelocity).toBeGreaterThan(0);
+      expect(app.appState.mode).toBe('TREE');
+      expect(app.ui.getState().status).toBe('Wave · Spin right');
+      app.show(null, 30);
+      expect(app.ui.getState().status).toBe('No hand detected');
+    });
+
+    it('khi FOCUS thì đổi ảnh, không tạo đà xoay', async () => {
+      const app = setup();
+      await app.start();
+      app.show(PINCH);
+      swipe(PINCH, 0.8, app);
+      expect(app.pickAdjacentPhoto.mock.calls).toEqual([[1]]);
+      expect(app.appState).toMatchObject({ mode: 'FOCUS', spinVelocity: 0 });
+      expect(app.appState.focusTarget).toBe(app.pickAdjacentPhoto.mock.results[0].value);
+      expect(app.ui.getState().status).toBe('Wave · Next photo');
+    });
+
+    it('khi SCATTER, tay đi chậm thì xoay theo tay', async () => {
+      const app = setup();
+      await app.start();
+      app.show(OPEN);
+      for (let i = 1; i <= 20; i++) app.show(OPEN.map((p) => ({ ...p, x: p.x - i * 0.01 })), 1);
+      expect(app.appState.pendingTurn).toBeCloseTo(0.4 * Math.PI * 0.9, 5);
+      expect(app.appState.spinVelocity).toBe(0);
+    });
   });
 
   it('không nhận diện lại cùng một khung video', async () => {
@@ -339,12 +408,12 @@ describe('dispose', () => {
   it('lỗi về muộn không ghi đè trạng thái của service mới', async () => {
     const permission = deferred<MediaStream>();
     getUserMedia.mockReturnValueOnce(permission.promise);
-    const { service, appState, ui, video, pickPhoto, startCamera } = setup();
+    const { service, deps, ui, video, startCamera } = setup();
     const first = startCamera();
     await vi.waitFor(() => expect(getUserMedia).toHaveBeenCalledTimes(1));
     service.dispose();
 
-    const second = new GestureService({ appState, ui, config: CONFIG, pickPhoto });
+    const second = new GestureService(deps);
     expect(await second.startCamera(video)).toBe(true);
     permission.reject(new Error('denied'));
     expect(await first).toBe(false);

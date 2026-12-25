@@ -21,8 +21,8 @@ function press(key: string, extra: Partial<KeyEventLike> = {}): KeyEventLike {
 
 describe('reduceKey', () => {
   // Feature: react-migration, Property 4
-  it('Property 4: Phím T và S đặt Mode và xóa focusTarget', () => {
-    fc.assert(
+  it('Property 4: Phím T và S đặt Mode và xóa focusTarget', async () => {
+    await fc.assert(
       fc.property(state, fc.constantFrom('t', 'T', 's', 'S'), (s, key) => {
         expect(reduceKey(s, press(key), false)).toEqual({
           ...s,
@@ -35,8 +35,8 @@ describe('reduceKey', () => {
   });
 
   // Feature: react-migration, Property 5
-  it('Property 5: Phím H và D là phép đảo (toggle)', () => {
-    fc.assert(
+  it('Property 5: Phím H và D là phép đảo (toggle)', async () => {
+    await fc.assert(
       fc.property(state, fc.constantFrom('h', 'H', 'd', 'D'), (s, key) => {
         const field = key.toLowerCase() === 'h' ? 'uiHidden' : 'debugVisible';
         const once = reduceKey(s, press(key), false);
@@ -48,7 +48,7 @@ describe('reduceKey', () => {
   });
 
   // Feature: react-migration, Property 6
-  it('Property 6: Phím bị bỏ qua không làm đổi trạng thái', () => {
+  it('Property 6: Phím bị bỏ qua không làm đổi trạng thái', async () => {
     const blocked = fc
       .record({
         ctrlKey: fc.boolean(),
@@ -59,7 +59,7 @@ describe('reduceKey', () => {
       })
       .filter((flags) => Object.values(flags).some(Boolean));
 
-    fc.assert(
+    await fc.assert(
       fc.property(state, anyKey, blocked, (s, key, { demoActive, ...flags }) => {
         const before = structuredClone(s);
         expect(reduceKey(s, press(key, flags), demoActive)).toEqual(before);
@@ -69,8 +69,8 @@ describe('reduceKey', () => {
     );
   });
 
-  it('Escape chỉ đóng onboarding', () => {
-    fc.assert(
+  it('Escape chỉ đóng onboarding', async () => {
+    await fc.assert(
       fc.property(state, (s) => {
         expect(reduceKey(s, press('Escape'), false)).toEqual({ ...s, onboardingOpen: false });
       }),
@@ -78,8 +78,8 @@ describe('reduceKey', () => {
     );
   });
 
-  it('phím lạ trả về đúng tham chiếu cũ', () => {
-    fc.assert(
+  it('phím lạ trả về đúng tham chiếu cũ', async () => {
+    await fc.assert(
       fc.property(
         state,
         fc.string().filter((k) => !['t', 's', 'h', 'd', 'escape'].includes(k.toLowerCase())),

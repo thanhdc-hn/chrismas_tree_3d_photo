@@ -3,8 +3,8 @@ import { expect, it } from 'vitest';
 import { clampDelta } from './time';
 
 // Feature: react-migration, Property 1
-it('Property 1: Delta time luôn bị chặn trên', () => {
-  fc.assert(
+it('Property 1: Delta time luôn bị chặn trên', async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(fc.double({ min: 0, max: 0.2, noNaN: true }), fc.double({ min: 0, noNaN: true })),
       (dt) => {

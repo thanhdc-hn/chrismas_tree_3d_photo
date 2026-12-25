@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { CONFIG } from '../config';
 import { useUiStore } from '../hooks/useUiStore';
+import { CaptureController } from '../services/CaptureController';
 import { GestureService } from '../services/GestureService';
 import { HandOverlay } from '../services/HandOverlay';
 import { useAppServices } from '../state/AppServices';
@@ -12,13 +13,23 @@ interface CanvasHostProps {
 }
 
 export function CanvasHost({ demo, forcedQuality }: CanvasHostProps) {
-  const { appState, uiStore, controllerRef, videoRef, overlayRef } = useAppServices();
+  const { appState, uiStore, controllerRef, captureRef, videoRef, overlayRef } = useAppServices();
   const cameraAllowed = useUiStore((s) => s.cameraAllowed);
   const containerRef = useRef<HTMLDivElement>(null);
   const gesturesRef = useRef<GestureService>(null);
 
   useEffect(() => {
     if (!containerRef.current) return;
+
+    const capture = new CaptureController({
+      ui: uiStore,
+      saveImage: async () => (await controllerRef.current?.saveImage()) ?? false,
+    });
+    captureRef.current = capture;
+    const disposeCapture = () => {
+      capture.dispose();
+      captureRef.current = null;
+    };
 
     let controller: SceneController;
     try {
@@ -32,7 +43,7 @@ export function CanvasHost({ demo, forcedQuality }: CanvasHostProps) {
       // Throwing from an effect would unmount the whole page
       console.error('[tree] Không khởi tạo được WebGL', err);
       uiStore.patch({ loaderVisible: false, status: 'This browser does not support WebGL' });
-      return;
+      return disposeCapture;
     }
     controllerRef.current = controller;
     uiStore.patch({ loaderVisible: false });
@@ -43,6 +54,9 @@ export function CanvasHost({ demo, forcedQuality }: CanvasHostProps) {
         ui: uiStore,
         config: CONFIG,
         pickPhoto: () => controller.pickRandomPhoto(),
+        pickAdjacentPhoto: (step) => controller.pickAdjacentPhoto(step),
+        camera: controller,
+        capture,
       });
       void gesturesRef.current.loadModel();
     }
@@ -50,10 +64,11 @@ export function CanvasHost({ demo, forcedQuality }: CanvasHostProps) {
     return () => {
       gesturesRef.current?.dispose();
       gesturesRef.current = null;
+      disposeCapture();
       controller.dispose();
       controllerRef.current = null;
     };
-  }, [appState, uiStore, controllerRef, demo, forcedQuality]);
+  }, [appState, uiStore, controllerRef, captureRef, demo, forcedQuality]);
 
   // Separate effect, so allowing the camera does not rebuild the scene
   useEffect(() => {

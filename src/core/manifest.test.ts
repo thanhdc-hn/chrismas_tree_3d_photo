@@ -3,9 +3,9 @@ import { expect, it } from 'vitest';
 import { parseManifest } from './manifest';
 
 // Feature: react-migration, Property 10
-it('Property 10: parseManifest chỉ trả chuỗi', () => {
+it('Property 10: parseManifest chỉ trả chuỗi', async () => {
   const json = fc.oneof(fc.jsonValue(), fc.array(fc.oneof(fc.string(), fc.jsonValue())));
-  fc.assert(
+  await fc.assert(
     fc.property(json, (value) => {
       const expected: string[] = [];
       if (Array.isArray(value)) {

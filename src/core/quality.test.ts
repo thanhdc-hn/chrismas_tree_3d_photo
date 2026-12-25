@@ -10,8 +10,8 @@ const env = fc.record({
 
 describe('quality', () => {
   // Feature: react-migration, Property 2
-  it('Property 2: Chọn Quality_Tier khớp mô hình tham chiếu', () => {
-    fc.assert(
+  it('Property 2: Chọn Quality_Tier khớp mô hình tham chiếu', async () => {
+    await fc.assert(
       fc.property(env, (e) => {
         const weakCpu = e.cores < 5;
         const expected = e.coarsePointer
@@ -40,13 +40,13 @@ describe('quality', () => {
   });
 
   // Feature: react-migration, Property 3
-  it('Property 3: Ghi đè chất lượng chỉ chấp nhận tên hợp lệ', () => {
+  it('Property 3: Ghi đè chất lượng chỉ chấp nhận tên hợp lệ', async () => {
     const forced = fc.oneof(
       fc.constantFrom('high', 'medium', 'low'),
       fc.constantFrom('toString', 'constructor', '__proto__', 'hasOwnProperty', '', 'HIGH', ' low', null),
       fc.string(),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(forced, env, (f, e) => {
         const valid = f === 'high' || f === 'medium' || f === 'low';
         expect(resolveTier(f, e)).toBe(valid ? f : detectTier(e));
