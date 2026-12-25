@@ -101,6 +101,12 @@ Without a manifest, the app shows sample images. The tree holds up to 120 photos
 
 Colors, particle counts, zoom speed and gesture sensitivity are all in [`src/config.ts`](src/config.ts).
 
+## 🌐 Deploy to Netlify
+
+Import the repository in Netlify and choose the `main` branch. `netlify.toml` holds the build settings, so leave the rest as it is.
+
+Every push to `main` then runs the tests, builds and publishes the site. If a test or the build fails, the previous version stays online.
+
 ## 📁 Project structure
 
 ```
