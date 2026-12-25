@@ -4,8 +4,8 @@ export interface Greeting {
   message: string;
 }
 
-const MAX_NAME = 40;
-const MAX_MESSAGE = 200;
+export const MAX_NAME = 40;
+export const MAX_MESSAGE = 200;
 
 export function parseGreeting(to: string | null, message: string | null): Greeting | null {
   const greeting = { to: clean(to, MAX_NAME), message: clean(message, MAX_MESSAGE) };
@@ -13,7 +13,8 @@ export function parseGreeting(to: string | null, message: string | null): Greeti
 }
 
 function clean(text: string | null, maxLength: number): string {
-  const singleLine = (text ?? '').replace(/[\s\p{Cc}]+/gu, ' ').trim();
+  // Cs matches half an emoji, which a field's maxLength can leave behind and encodeURIComponent rejects
+  const singleLine = (text ?? '').replace(/\p{Cs}/gu, '').replace(/[\s\p{Cc}]+/gu, ' ').trim();
   // By code point, so an emoji is never cut in half
   return [...singleLine].slice(0, maxLength).join('').trim();
 }

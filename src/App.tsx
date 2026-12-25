@@ -47,7 +47,7 @@ export function App() {
       <Loader />
       <CanvasHost options={options} />
       {greeting && <GreetingCard greeting={greeting} />}
-      <UILayer />
+      <UILayer year={year} />
       {year !== null && <YearCountdown year={year} />}
       <CountdownOverlay />
       <OnboardingDialog />

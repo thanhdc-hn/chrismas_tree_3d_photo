@@ -11,7 +11,7 @@ function useBodyClass(name: string, active: boolean): void {
   }, [name, active]);
 }
 
-export function UILayer() {
+export function UILayer({ year }: { year: number | null }) {
   const { controllerRef, theme } = useAppServices();
   const { openOnboarding } = useOnboarding();
   useBodyClass('ui-hidden-all', useUiStore((s) => s.uiHidden));
@@ -44,6 +44,9 @@ export function UILayer() {
           <button className="upload-btn" id="help-btn" type="button" onClick={openOnboarding}>
             Controls
           </button>
+          <a className="upload-btn" id="create-card-link" href={`/create/${year === null ? '' : `?year=${year}`}`}>
+            Create Card
+          </a>
         </div>
         <p className="hint-text">
           Drag to rotate · Scroll to zoom

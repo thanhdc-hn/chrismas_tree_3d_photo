@@ -98,7 +98,15 @@ h1 {
 
 .btn-group {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 10px;
+    /* Two buttons per row, clear of the title */
+    max-width: 340px;
+}
+
+a.upload-btn {
+    text-decoration: none;
 }
 
 .upload-btn {
@@ -252,8 +260,8 @@ input[type='file'] {
         align-items: stretch;
     }
 
-    .btn-group { justify-content: stretch; }
-    .upload-btn { flex: 1; }
+    .btn-group { flex-wrap: nowrap; justify-content: stretch; max-width: none; }
+    .btn-group .upload-btn { flex: 1; min-width: 0; padding: 10px 4px; letter-spacing: 1px; }
     .hint-text { text-align: center; }
 
     #webcam-wrapper {

@@ -1,0 +1,130 @@
+/* Loaded after style.css, only on the card page */
+body {
+    min-height: 100vh;
+    overflow: auto;
+    background: radial-gradient(circle at top, #14243f 0%, #050d1a 60%) fixed #050d1a;
+}
+
+#card-page {
+    box-sizing: border-box;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 48px 20px;
+}
+
+#card-page h1 {
+    font-size: clamp(24px, 6vw, 36px);
+    letter-spacing: 4px;
+}
+
+.card-intro {
+    margin: 12px 0 28px;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 14px;
+    text-align: center;
+}
+
+#card-form {
+    display: flex;
+    flex-direction: column;
+    padding: 24px;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 6px;
+    background: rgba(10, 16, 28, 0.9);
+}
+
+#card-form label {
+    margin: 18px 0 6px;
+    color: #d4af37;
+    font-size: 13px;
+    letter-spacing: 1px;
+}
+
+#card-form label:first-child {
+    margin-top: 0;
+}
+
+#card-form input,
+#card-form textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.35);
+    color: #fff;
+    /* Smaller text makes iOS zoom in on focus */
+    font: 16px/1.4 system-ui, sans-serif;
+    resize: vertical;
+}
+
+#card-form input:focus-visible,
+#card-form textarea:focus-visible,
+#card-page a:focus-visible {
+    outline: 2px solid #d4af37;
+    outline-offset: 1px;
+}
+
+#card-form input[aria-invalid='true'] {
+    border-color: #ff8080;
+}
+
+#card-form input::placeholder {
+    color: rgba(255, 255, 255, 0.35);
+}
+
+#card-form #card-to,
+#card-form #card-message {
+    color: #fceea7;
+    font: 600 20px/1.35 'Dancing Script', cursive;
+}
+
+#card-form #card-link {
+    color: rgba(255, 255, 255, 0.7);
+    font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    text-overflow: ellipsis;
+}
+
+#card-year-note,
+.card-status {
+    margin: 6px 0 0;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+#card-form .card-error,
+.card-status {
+    color: #ff9a9a;
+}
+
+.card-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.card-actions .upload-btn {
+    flex: 1;
+    padding: 14px 10px;
+    font: 12px 'Times New Roman', serif;
+    text-decoration: none;
+}
+
+#card-copy {
+    background: #d4af37;
+    color: #000;
+}
+
+#card-copy:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.card-back {
+    display: block;
+    margin-top: 24px;
+    color: #d4af37;
+    font-size: 14px;
+    text-align: center;
+}

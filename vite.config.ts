@@ -9,6 +9,9 @@ export default defineConfig(({ mode }) => ({
   base: '/',
   // Phones only allow camera access over HTTPS
   plugins: [react(), ...(mode === 'mobile' ? [basicSsl()] : [])],
+  build: {
+    rolldownOptions: { input: ['index.html', 'create/index.html'] },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['src/test/setup.ts'],

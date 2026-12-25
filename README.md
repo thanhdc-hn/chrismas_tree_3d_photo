@@ -98,7 +98,9 @@ A countdown to midnight on January 1, in the visitor's time zone, shows under th
 
 ## 💌 Greeting links
 
-Add a name and a message to share the page as a card. This works in both modes:
+Click **Create Card**, or open [`/create/`](https://chrismas-tree-3d.netlify.app/create/). Fill in a name, a message and a year, then copy the link. Fields left empty do not appear on the card, and without a year the card shows the Christmas tree.
+
+You can also write the link yourself:
 
 ```
 https://chrismas-tree-3d.netlify.app/?year=2027&to=Lan&msg=Happy%20New%20Year!
@@ -128,7 +130,8 @@ Every push to `main` then runs the tests, builds and publishes the site. If a te
 ## 📁 Project structure
 
 ```
-index.html        page and metadata
+index.html        main page and metadata
+create/           the page that makes greeting links
 public/           photos and static files, copied as they are
 src/
   config.ts       all settings
