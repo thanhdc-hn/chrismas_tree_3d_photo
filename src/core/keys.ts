@@ -13,6 +13,7 @@ export interface ShortcutState<F> {
   focusTarget: F | null;
   uiHidden: boolean;
   debugVisible: boolean;
+  cameraHidden: boolean;
   onboardingOpen: boolean;
 }
 
@@ -31,6 +32,8 @@ export function reduceKey<F>(
       return { ...state, uiHidden: !state.uiHidden };
     case 'd':
       return { ...state, debugVisible: !state.debugVisible };
+    case 'c':
+      return { ...state, cameraHidden: !state.cameraHidden };
     case 't':
       return { ...state, mode: 'TREE', focusTarget: null };
     case 's':

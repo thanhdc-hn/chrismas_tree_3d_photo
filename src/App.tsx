@@ -11,6 +11,7 @@ import { WebcamPanel } from './components/WebcamPanel';
 import { countdownFor } from './core/occasion';
 import { themeFor } from './core/theme';
 import { parseUrlOptions } from './core/urlOptions';
+import { loadCameraView } from './hooks/useCameraView';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { hasSeenOnboarding } from './hooks/useOnboarding';
 import type { CaptureController } from './services/CaptureController';
@@ -28,6 +29,7 @@ export function App() {
   const [uiStore] = useState(() => {
     const seen = hasSeenOnboarding();
     return createUiStore({
+      ...loadCameraView(),
       uiHidden: demo,
       debugVisible: debug,
       // Whoever opens a greeting link should see the greeting first

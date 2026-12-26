@@ -40,13 +40,21 @@ export function useKeyboardShortcuts(demoActive: boolean): void {
       if (key.key === 'Escape' && captureRef.current?.cancel()) return;
       if (applyPhotoCommand(key)) return;
 
-      const { uiHidden, debugVisible, onboardingOpen } = uiStore.getState();
+      const { uiHidden, debugVisible, cameraHidden, onboardingOpen } = uiStore.getState();
       const { mode, focusTarget } = appState;
-      const next = reduceKey({ mode, focusTarget, uiHidden, debugVisible, onboardingOpen }, key, demoActive);
+      const next = reduceKey(
+        { mode, focusTarget, uiHidden, debugVisible, cameraHidden, onboardingOpen },
+        key,
+        demoActive,
+      );
 
       appState.mode = next.mode;
       appState.focusTarget = next.focusTarget;
-      uiStore.patch({ uiHidden: next.uiHidden, debugVisible: next.debugVisible });
+      uiStore.patch({
+        uiHidden: next.uiHidden,
+        debugVisible: next.debugVisible,
+        cameraHidden: next.cameraHidden,
+      });
       if (onboardingOpen && !next.onboardingOpen) closeOnboarding();
     };
 

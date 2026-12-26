@@ -69,10 +69,13 @@ Hold a shape until the ring around your hand is full. Waves work with any hand s
 | <kbd>P</kbd> | Open or close a random photo |
 | <kbd>←</kbd> / <kbd>→</kbd> | Previous / next photo while viewing one |
 | <kbd>H</kbd> | Hide or show the interface |
+| <kbd>C</kbd> | Hide or show the camera preview |
 | <kbd>D</kbd> | Show hand-tracking numbers |
 | <kbd>Esc</kbd> | Cancel the countdown or close the guide |
 
 The camera is optional. Without it, the mouse and keyboard still work.
+
+**Camera preview:** drag the **Size** slider to resize it, or press **Hide Camera**. Gestures keep working while it is hidden. The browser remembers both settings.
 
 On iPhone and iPad, Safari may block the picture that a V sign saves. Press **Save Image** instead.
 

@@ -7,11 +7,12 @@ const state: fc.Arbitrary<ShortcutState<string>> = fc.record({
   focusTarget: fc.option(fc.string()),
   uiHidden: fc.boolean(),
   debugVisible: fc.boolean(),
+  cameraHidden: fc.boolean(),
   onboardingOpen: fc.boolean(),
 });
 
 const anyKey = fc.oneof(
-  fc.constantFrom('t', 'T', 's', 'S', 'h', 'H', 'd', 'D', 'Escape'),
+  fc.constantFrom('t', 'T', 's', 'S', 'h', 'H', 'd', 'D', 'c', 'C', 'Escape'),
   fc.string(),
 );
 
@@ -35,10 +36,10 @@ describe('reduceKey', () => {
   });
 
   // Feature: react-migration, Property 5
-  it('Property 5: Phím H và D là phép đảo (toggle)', async () => {
+  it('Property 5: Phím H, D và C là phép đảo (toggle)', async () => {
     await fc.assert(
-      fc.property(state, fc.constantFrom('h', 'H', 'd', 'D'), (s, key) => {
-        const field = key.toLowerCase() === 'h' ? 'uiHidden' : 'debugVisible';
+      fc.property(state, fc.constantFrom('h', 'H', 'd', 'D', 'c', 'C'), (s, key) => {
+        const field = ({ h: 'uiHidden', d: 'debugVisible', c: 'cameraHidden' } as const)[key.toLowerCase() as 'h' | 'd' | 'c'];
         const once = reduceKey(s, press(key), false);
         expect(once).toEqual({ ...s, [field]: !s[field] });
         expect(reduceKey(once, press(key), false)).toEqual(s);
@@ -82,7 +83,7 @@ describe('reduceKey', () => {
     await fc.assert(
       fc.property(
         state,
-        fc.string().filter((k) => !['t', 's', 'h', 'd', 'escape'].includes(k.toLowerCase())),
+        fc.string().filter((k) => !['t', 's', 'h', 'd', 'c', 'escape'].includes(k.toLowerCase())),
         (s, key) => {
           expect(reduceKey(s, press(key), false)).toBe(s);
         },

@@ -3,6 +3,7 @@ import { occasionParam, type Occasion } from '../core/occasion';
 import { useOnboarding } from '../hooks/useOnboarding';
 import { useUiStore } from '../hooks/useUiStore';
 import { useAppServices } from '../state/AppServices';
+import { CameraControls } from './CameraControls';
 import { SaveButton } from './SaveButton';
 
 function useBodyClass(name: string, active: boolean): void {
@@ -17,6 +18,7 @@ export function UILayer({ occasion }: { occasion: Occasion }) {
   const { controllerRef, theme } = useAppServices();
   const { openOnboarding } = useOnboarding();
   useBodyClass('ui-hidden-all', useUiStore((s) => s.uiHidden));
+  useBodyClass('camera-hidden', useUiStore((s) => s.cameraHidden));
   useBodyClass('debug-visible', useUiStore((s) => s.debugVisible));
 
   const addPhotos = ({ currentTarget: input }: ChangeEvent<HTMLInputElement>) => {
@@ -50,10 +52,11 @@ export function UILayer({ occasion }: { occasion: Occasion }) {
             Create Card
           </a>
         </div>
+        <CameraControls />
         <p className="hint-text">
           Drag to rotate · Scroll to zoom
           <br />
-          H hide UI · {theme.shortcuts} · P photo · D debug
+          H hide UI · C camera · {theme.shortcuts} · P photo · D debug
         </p>
       </div>
     </div>

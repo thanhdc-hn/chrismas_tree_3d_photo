@@ -353,6 +353,33 @@ describe('khung webcam', () => {
     expect(byId('status-info')?.textContent).toBe('Open palm · Nebula');
     expect(byId('webcam')).not.toBeNull();
   });
+
+  it('nút và phím C ẩn khung, video vẫn còn để nhận diện tay', () => {
+    render(<App />);
+    fireEvent.click(byId('camera-btn')!);
+    expect(document.body.className).toBe('camera-hidden');
+    expect(byId('camera-btn')?.textContent).toBe('Show Camera');
+    expect((byId('camera-size') as HTMLInputElement).disabled).toBe(true);
+    expect(byId('webcam')).not.toBeNull();
+    expect(live(mocks.gestures)).toHaveLength(1);
+    press('c');
+    expect(document.body.className).toBe('');
+  });
+
+  it('nhớ kích cỡ và trạng thái ẩn cho lần mở sau', () => {
+    const size = () => document.body.style.getPropertyValue('--camera-size');
+    const { unmount } = render(<App />);
+    expect(size()).toBe('360px');
+    fireEvent.change(byId('camera-size')!, { target: { value: '500' } });
+    expect(size()).toBe('500px');
+    press('c');
+    unmount();
+    expect(size()).toBe('');
+
+    render(<App />);
+    expect(size()).toBe('500px');
+    expect(document.body.className).toBe('camera-hidden');
+  });
 });
 
 describe('tham số URL', () => {

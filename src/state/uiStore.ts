@@ -1,3 +1,5 @@
+import { CAMERA_SIZE } from '../core/cameraView';
+
 export type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 
 export interface UiState {
@@ -7,7 +9,11 @@ export interface UiState {
   debugVisible: boolean;
   onboardingOpen: boolean;
   loaderVisible: boolean;
+  /** False when gestures cannot be used, so only the reason is shown. */
   webcamVisible: boolean;
+  /** The user's own choice. */
+  cameraHidden: boolean;
+  cameraSize: number;
   /** False until the guide is dismissed, so the permission prompt never comes first. */
   cameraAllowed: boolean;
   saveState: SaveState;
@@ -36,6 +42,8 @@ export function createUiStore(initial: Partial<UiState> = {}): UiStore {
     onboardingOpen: false,
     loaderVisible: true,
     webcamVisible: true,
+    cameraHidden: false,
+    cameraSize: CAMERA_SIZE.default,
     cameraAllowed: false,
     saveState: 'idle',
     countdown: 0,

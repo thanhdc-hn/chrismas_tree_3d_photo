@@ -5,6 +5,9 @@ body {
     background: radial-gradient(circle at center, #0f2027 0%, #203a43 50%, #2c5364 100%);
     background-color: #050d1a;
     font-family: 'Times New Roman', serif;
+    /* --camera-size is set from the slider; the preview takes at most half the window */
+    --camera-width: min(var(--camera-size, 360px), 50vw, (100vh - 60px) * 4 / 3);
+    --camera-height: calc(var(--camera-width) * 3 / 4);
 }
 
 #canvas-container {
@@ -152,12 +155,38 @@ input[type='file'] {
 }
 
 /* ============ Webcam preview ============ */
+.camera-size {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    /* As wide as the button next to it */
+    width: 162px;
+    box-sizing: border-box;
+    color: #d4af37;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.camera-size input {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    accent-color: #d4af37;
+    cursor: pointer;
+}
+
+.camera-size input:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
 #webcam-wrapper {
     position: absolute;
     bottom: 30px;
     left: 30px;
-    width: 280px;
-    height: 210px;
+    width: var(--camera-width);
+    height: var(--camera-height);
     border: 1px solid rgba(212, 175, 55, 0.5);
     box-shadow: 0 0 20px rgba(0, 0, 0, 0.9);
     border-radius: 4px;
@@ -221,7 +250,8 @@ input[type='file'] {
 /* ============ Shortcut states ============ */
 /* visibility:hidden also removes the buttons from the Tab order; it is delayed to let the fade finish */
 .ui-hidden-all #ui-layer,
-.ui-hidden-all #webcam-wrapper {
+.ui-hidden-all #webcam-wrapper,
+.camera-hidden #webcam-wrapper {
     opacity: 0;
     pointer-events: none;
     visibility: hidden;
@@ -264,9 +294,11 @@ input[type='file'] {
     .btn-group .upload-btn { flex: 1; min-width: 0; padding: 10px 4px; letter-spacing: 1px; }
     .hint-text { text-align: center; }
 
+    body {
+        --camera-width: min(var(--camera-size, 360px) / 2, 100vw - 40px);
+    }
+
     #webcam-wrapper {
-        width: 140px;
-        height: 105px;
         bottom: auto;
         top: 20px;
         left: 20px;
@@ -417,17 +449,21 @@ h1.long-title {
     font-family: 'Times New Roman', serif;
 }
 
-/* Clears the webcam preview */
-@media (max-width: 1220px) {
-    #greeting { bottom: 260px; }
+/* Centered, or moved right when the webcam preview is in the way */
+@media (min-width: 721px) {
+    body:not(.camera-hidden) #greeting {
+        --greeting-width: min(560px, 100vw - var(--camera-width) - 100px);
+        width: var(--greeting-width);
+        left: max(50%, var(--camera-width) + 50px + var(--greeting-width) / 2);
+    }
 }
 
 @media (max-width: 720px) {
     /* Clears the buttons, and the webcam preview at the top */
-    #greeting { bottom: 165px; }
+    #greeting { bottom: 210px; }
     /* The Controls button is right below */
     #greeting .upload-btn { display: none; }
-    .subtitle { top: 135px; }
+    .subtitle { top: calc(var(--camera-height) + 30px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
